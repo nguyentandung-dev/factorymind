@@ -1,0 +1,36 @@
+name: FactoryMind CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build and test (.NET 10)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore FactoryMind.sln
+
+      - name: Build
+        run: dotnet build FactoryMind.sln --configuration Release --no-restore
+
+      - name: Run all tests and reject skips
+        shell: pwsh
+        run: ./scripts/test-ci.ps1
