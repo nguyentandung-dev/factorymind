@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<IOrganization, OrganizationDirectory>();
         services.AddScoped<Application.Assets.Contracts.IAssets, Assets.AssetDirectory>();
+        services.AddScoped<Application.Incidents.Contracts.IIncidents, Incidents.IncidentDirectory>();
         var checks = services.AddHealthChecks();
         if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("FactoryMind")))
             checks.AddCheck("postgresql", () => HealthCheckResult.Unhealthy());

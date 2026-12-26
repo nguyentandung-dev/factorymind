@@ -1,0 +1,84 @@
+.incidents {
+    overflow-wrap: anywhere;
+}
+.incidents textarea {
+    width: 100%;
+    resize: vertical;
+    border: 1px solid #cbd7da;
+    font: inherit;
+    font-weight: 400;
+    color: inherit;
+    border-radius: 9px;
+    padding: 10px 12px;
+}
+.incidents label, .incidents form, .incidents .toolbar > * {
+    min-width: 0;
+    max-width: 100%;
+}
+.incident-card {
+    padding: clamp(16px, 3vw, 28px);
+    margin-bottom: 24px;
+}
+.incident-card .asset-facts {
+    padding: 18px 0;
+    border-block: 1px solid var(--line);
+}
+.incident-description {
+    white-space: pre-wrap;
+    color: var(--dark);
+    font-size: 16px;
+}
+.incident-row {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 155px 105px;
+    gap: 16px;
+    padding: 18px;
+    border-radius: 0;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+.incident-row small {
+    display: block;
+    margin-top: 4px;
+}
+.symptom {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.incidents .halt {
+    color: #a32a1d;
+}
+.badge.REPORTED {
+    color: #794708;
+    background: #fff0d1;
+}
+.badge.TRIAGED {
+    color: #075948;
+    background: #d9f5e8;
+}
+@media (max-width: 1060px) {
+    .incident-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        padding: 14px;
+        gap: 12px;
+    }
+}
+@media (max-width: 640px) {
+    .shell nav {
+        flex-wrap: wrap;
+    }
+    .incidents .toolbar select {
+        flex: 1;
+    }
+    .incident-row > :first-child, .symptom {
+        grid-column: 1 / -1;
+    }
+    .incidents input[type=datetime-local] {
+        appearance: none;
+    }
+}
