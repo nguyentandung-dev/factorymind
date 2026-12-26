@@ -1,0 +1,65 @@
+name: factorymind-dev
+
+x-connection: &connection
+  ConnectionStrings__FactoryMind: "Host=db;Database=factorymind;Username=factorymind;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: factorymind
+      POSTGRES_USER: factorymind
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${FACTORYMIND_DB_PORT:-15432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "factorymind", "-d", "factorymind"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      <<: *connection
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ASPNETCORE_ENVIRONMENT: Development
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FACTORYMIND_API_PORT:-15080}:8080"
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          grep -q '^HTTP/1\.[01] 200 ' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    profiles: [tools]
+    build:
+      context: .
+      target: migrate
+    environment: *connection
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  default:
+    name: factorymind-dev-network
+
+volumes:
+  pgdata:
+    name: factorymind-dev-pgdata

@@ -14,6 +14,38 @@ dotnet build --no-restore
 dotnet test --no-build
 ```
 
+## Docker Compose development environment
+
+Use Docker Compose v2 or newer with Linux containers. Run commands at the repository root. The `factorymind-dev` project runs the API and PostgreSQL 16 on `factorymind-dev-network`. The frontend directory has no application yet.
+
+For first setup, copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` to a unique random hexadecimal value. This PowerShell snippet creates the ignored file without printing the password.
+
+```powershell
+if (Test-Path .env) { throw 'Keep the existing .env file.' }
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$password = [BitConverter]::ToString($bytes).Replace('-', '')
+(Get-Content .env.example) -replace '^POSTGRES_PASSWORD=$', "POSTGRES_PASSWORD=$password" | Set-Content .env -Encoding ascii
+Remove-Variable password, bytes
+```
+
+Keep the same password for the lifetime of the database volume. Shell variables override `.env`. Avoid printing resolved Compose configuration because it includes the password. Adjust the two port variables in `.env` if necessary.
+
+```sh
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose ps
+docker compose run --rm --build migrate
+```
+
+The final command explicitly applies pending migrations over the Compose network. Run it again after migration changes. Startup never migrates the database.
+
+- [Health](http://127.0.0.1:15080/health) returns `Healthy`. [System information](http://127.0.0.1:15080/api/v1/system/info) returns the application name.
+- PostgreSQL listens on `127.0.0.1:15432` for host clients. The database and role are both `factorymind`. Containers use `db:5432`.
+- Check the database with `docker compose exec db psql -U factorymind -d factorymind -c "SELECT current_database();"`.
+
+Stop and remove the development containers with `docker compose down`. Start again with `docker compose up -d --wait`. The named volume `factorymind-dev-pgdata` retains the data. Avoid the volume removal flag when shutting down.
+
 ## Local PostgreSQL and migrations
 
 For manual database work, start a local PostgreSQL server and use its client tools. With a local administrator account, create a development role and database once. The first command prompts for a new password.

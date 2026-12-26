@@ -1,0 +1,12 @@
+**
+!dotnet-tools.json
+!src/
+!src/FactoryMind.Api/
+!src/FactoryMind.Application/
+!src/FactoryMind.Domain/
+!src/FactoryMind.Infrastructure/
+!src/**/*.csproj
+!src/**/*.cs
+**/bin/
+**/obj/
+**/FactoryMind.Worker/
