@@ -1,6 +1,6 @@
 # FactoryMind
 
-FactoryMind is a computerized maintenance management system for mechanical manufacturing across multiple factories. This initial solution provides an ASP.NET Core API, a background worker, and automated checks. Business features and external services are outside this initial setup.
+FactoryMind is a computerized maintenance management system for mechanical manufacturing across multiple factories. The React console and ASP.NET Core API support internal accounts, organization administration and [factory-scoped asset management](docs/architecture/assets.md).
 
 ## Build and test
 
@@ -26,9 +26,9 @@ dotnet build FactoryMind.sln --configuration Release --no-restore
 ./scripts/test-ci.ps1
 ```
 
-The script runs the full solution with `dotnet test FactoryMind.sln --configuration Release --no-build` and checks fresh TRX results. A runner failure, skipped test, missing suite or count below the baseline fails the job. The baseline is 2 unit, 30 integration and 7 architecture tests. Raise the minimums in the script as coverage grows. CI prints summaries only. To investigate failures, run the test command directly on a trusted local machine.
+The script runs the full solution with `dotnet test FactoryMind.sln --configuration Release --no-build` and checks fresh TRX results. A runner failure, skipped test, missing suite or count below the baseline fails the job. The baseline is 6 unit, 39 integration and 7 architecture tests. Raise the minimums in the script as coverage grows. CI prints summaries only. To investigate failures, run the test command directly on a trusted local machine.
 
-The same job also checks the React build and runs the [HTTPS preview test](docs/architecture/administration.md) in Chrome with a disposable PostgreSQL container.
+The same job also checks the React build and runs the [HTTPS preview tests](docs/architecture/administration.md) in Chrome with a disposable PostgreSQL container.
 
 No Compose stack, database credentials or repository secrets are needed. The PostgreSQL migration test obtains its connection from its own disposable container. HTTP tests start with an empty database setting. The unavailable-database test also exercises a closed loopback port.
 

@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-    ArrowRight,
+    Boxes,
     Building2,
     ChevronLeft,
     ChevronRight,
@@ -18,6 +18,8 @@ import {
     X,
 } from 'lucide-react'
 import { api, login, logout } from './session'
+import { Dialog, Form } from './forms'
+import { Assets } from './assets'
 import './style.css'
 
 type Grant = { role: string; factoryId: string | null }
@@ -50,45 +52,6 @@ function Brand() {
             </span>
             FactoryMind
         </div>
-    )
-}
-
-function Form({
-    children,
-    submit,
-    label,
-    done,
-}: {
-    children: ReactNode
-    submit: (data: FormData) => Promise<unknown>
-    label: string
-    done: Done
-}) {
-    const [error, fail] = useState('')
-    const [busy, wait] = useState(false)
-    async function send(e: FormEvent<HTMLFormElement>) {
-        e.preventDefault()
-        const data = new FormData(e.currentTarget)
-        wait(true)
-        fail('')
-        try {
-            await submit(data)
-            done()
-        } catch (e) {
-            fail((e as Error).message)
-        } finally {
-            wait(false)
-        }
-    }
-    return (
-        <form onSubmit={send}>
-            {children}
-            {error && <p role="alert">{error}</p>}
-            <button className="primary" disabled={busy}>
-                {busy ? 'Working…' : label}
-                <ArrowRight size={17} />
-            </button>
-        </form>
     )
 }
 
@@ -160,26 +123,6 @@ function Login({ open }: { open: Done }) {
                 </div>
             </main>
         </div>
-    )
-}
-
-function Dialog({ title, close, children }: { title: string; close: Done; children: ReactNode }) {
-    return (
-        <dialog
-            ref={(d) => {
-                if (d && !d.open) d.showModal()
-            }}
-            onCancel={close}
-            aria-label={title}
-        >
-            <header>
-                <h2>{title}</h2>
-                <button aria-label="Close" onClick={close}>
-                    <X />
-                </button>
-            </header>
-            {children}
-        </dialog>
     )
 }
 
@@ -683,6 +626,7 @@ function App() {
     const active = tab || (admin ? 'Accounts' : 'My profile')
     const links = [
         ...(admin ? [{ name: 'Accounts', Icon: Users }] : []),
+        ...(me.access.some(g => g.factoryId) ? [{ name: 'Assets', Icon: Boxes }] : []),
         { name: 'Organization', Icon: Building2 },
         { name: 'My profile', Icon: UserRound },
     ]
@@ -719,7 +663,9 @@ function App() {
                     </button>
                 </header>
                 {error && <p role="alert">{error}</p>}
-                {active === 'My profile' ? (
+                {active === 'Assets' ? (
+                    <Assets grants={me.access} />
+                ) : active === 'My profile' ? (
                     <Profile me={me} refresh={refresh} />
                 ) : (
                     <Directory key={active} people={active === 'Accounts'} admin={admin} me={me} />

@@ -25,6 +25,7 @@ public sealed class FactoryMindDbContext(DbContextOptions<FactoryMindDbContext> 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        Assets.AssetMapping.Configure(builder);
         builder.Entity<IdentityRole<Guid>>().HasData(
             Permissions.Roles.Select((name, index) => new IdentityRole<Guid>
             {
