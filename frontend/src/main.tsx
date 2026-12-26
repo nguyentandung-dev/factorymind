@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
     Boxes,
+    ClipboardList,
     Building2,
     ChevronLeft,
     ChevronRight,
@@ -20,6 +21,7 @@ import {
 import { api, login, logout } from './session'
 import { Dialog, Form } from './forms'
 import { Assets } from './assets'
+import { Incidents } from './incidents'
 import './style.css'
 
 type Grant = { role: string; factoryId: string | null }
@@ -624,9 +626,11 @@ function App() {
     if (!me) return <Login open={refresh} />
     const admin = me.access.some((a) => a.role === 'Admin')
     const active = tab || (admin ? 'Accounts' : 'My profile')
+    const incidentGrants = me.access.filter(g => g.factoryId && ['Operator', 'Supervisor'].includes(g.role))
     const links = [
         ...(admin ? [{ name: 'Accounts', Icon: Users }] : []),
         ...(me.access.some(g => g.factoryId) ? [{ name: 'Assets', Icon: Boxes }] : []),
+        ...(incidentGrants.length ? [{ name: 'Incidents', Icon: ClipboardList }] : []),
         { name: 'Organization', Icon: Building2 },
         { name: 'My profile', Icon: UserRound },
     ]
@@ -663,7 +667,9 @@ function App() {
                     </button>
                 </header>
                 {error && <p role="alert">{error}</p>}
-                {active === 'Assets' ? (
+                {active === 'Incidents' ? (
+                    <Incidents grants={incidentGrants} actor={me.id} />
+                ) : active === 'Assets' ? (
                     <Assets grants={me.access} />
                 ) : active === 'My profile' ? (
                     <Profile me={me} refresh={refresh} />

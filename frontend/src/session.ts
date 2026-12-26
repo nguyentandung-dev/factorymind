@@ -54,14 +54,14 @@ export function logout() {
     })
 }
 
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+async function request(path: string, method: string, data?: unknown) {
     const start = epoch
     const send = () =>
         fetch(root + path, {
             method,
             cache: 'no-store',
-            headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
-            body: data === undefined ? undefined : JSON.stringify(data),
+            headers: { Authorization: 'Bearer ' + access, 'Content-Type': data instanceof Blob ? data.type : 'application/json' },
+            body: data instanceof Blob ? data : JSON.stringify(data),
         })
     const previous = access
     let response = access ? await send() : undefined
@@ -83,5 +83,19 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
         }
         throw new Error(messages[response.status] || 'Request failed. Please try again.')
     }
+    return response
+}
+
+export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+    const response = await request(path, method, data)
     return response.status === 204 ? (undefined as T) : response.json()
+}
+
+export async function downloadPhoto(path: string, id: string) {
+    const response = await request(path + '/photos/' + id, 'GET')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(await response.blob())
+    link.download = 'photo-' + id + '.jpg'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }

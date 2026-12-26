@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $minimum = @{
-    'FactoryMind.UnitTests' = 6
-    'FactoryMind.IntegrationTests' = 39
+    'FactoryMind.UnitTests' = 14
+    'FactoryMind.IntegrationTests' = 52
     'FactoryMind.ArchitectureTests' = 7
 }
 $results = Join-Path ([IO.Path]::GetTempPath()) ("factorymind-" + [guid]::NewGuid())

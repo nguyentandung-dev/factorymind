@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useData } from './useData'
+import { useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { api } from './session'
 import { Dialog, Form } from './forms'
@@ -36,18 +37,6 @@ async function units(path: string) {
         items.push(...result.items)
         if (!result.items.length || items.length >= result.total) return items
     }
-}
-
-function useData<T>(path: string, revision = 0, load: (url: string) => Promise<T> = api<T>): { data?: T; error?: string } {
-    const [result, set] = useState<{ path: string; revision: number; data?: T; error?: string }>()
-    useEffect(() => {
-        let live = true
-        if (path) load(path).then(data => {
-            if (live) set({ path, revision, data })
-        }).catch(e => { if (live) set({ path, revision, error: e.message }) })
-        return () => { live = false }
-    }, [path, revision, load])
-    return result?.path === path && result.revision === revision ? result : {}
 }
 
 export function Assets({ grants }: { grants: Grant[] }) {
