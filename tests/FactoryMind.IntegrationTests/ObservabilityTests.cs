@@ -3,7 +3,6 @@ using System.Net;
 using System.Text.Json;
 using FactoryMind.Application.SystemInfo;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -19,7 +18,7 @@ public class ObservabilityTests
     [InlineData(false, 500, "internal_error")]
     public async Task ExceptionsReturnSafeProblems(bool validation, int status, string code)
     {
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        await using var factory = new ApiTestFactory().WithWebHostBuilder(host =>
             host.UseEnvironment("Production").ConfigureServices(services =>
                 services.AddSingleton<SystemInfoService>(_ =>
                 {
@@ -39,7 +38,7 @@ public class ObservabilityTests
     [InlineData("Host=127.0.0.1;Port=1;Database=synthetic-private-marker;Timeout=1")]
     public async Task UnavailableDatabaseDoesNotBreakLiveness(string connection)
     {
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        await using var factory = new ApiTestFactory().WithWebHostBuilder(host =>
             host.UseSetting("ConnectionStrings:FactoryMind", connection));
         using var client = factory.CreateClient();
         using var ready = await client.GetAsync("/ready");
@@ -52,7 +51,7 @@ public class ObservabilityTests
     [Fact]
     public async Task InvalidCorrelationHeaderIsRejectedWithoutReflection()
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new ApiTestFactory();
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Add(Header, Marker);
         using var response = await client.GetAsync("/api/v1/system/info");
@@ -64,7 +63,7 @@ public class ObservabilityTests
     [InlineData("/openapi/v1.json")]
     public async Task ProductionHidesDocumentation(string path)
     {
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(
+        await using var factory = new ApiTestFactory().WithWebHostBuilder(
             host => host.UseEnvironment("Production"));
         using var client = factory.CreateClient();
         using var response = await client.GetAsync(path);
@@ -74,7 +73,7 @@ public class ObservabilityTests
     [Fact]
     public async Task DevelopmentDocumentsSuccessAndFailure()
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new ApiTestFactory();
         using var client = factory.CreateClient();
         using var document = JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json"));
         var paths = document.RootElement.GetProperty("paths");

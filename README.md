@@ -14,6 +14,24 @@ dotnet build --no-restore
 dotnet test --no-build
 ```
 
+## Continuous integration
+
+[FactoryMind CI](.github/workflows/ci.yml) runs on pull requests targeting `main` and pushes to `main`. Its single Ubuntu 24.04 job uses the .NET 10 SDK and read-only repository access. The official checkout and SDK setup actions are pinned to full commit SHAs.
+
+To run the same checks locally, start Docker with Linux containers and run these commands from the repository root in PowerShell. Stop if any command fails.
+
+```powershell
+dotnet restore FactoryMind.sln
+dotnet build FactoryMind.sln --configuration Release --no-restore
+./scripts/test-ci.ps1
+```
+
+The script runs the full solution with `dotnet test FactoryMind.sln --configuration Release --no-build` and checks fresh TRX results. A runner failure, skipped test, missing suite or count below the baseline fails the job. The baseline is 2 unit, 12 integration and 7 architecture tests. Raise the minimums in the script as coverage grows. CI prints summaries only. To investigate failures, run the test command directly on a trusted local machine.
+
+No Compose stack, database credentials or repository secrets are needed. The PostgreSQL migration test obtains its connection from its own disposable container. HTTP tests start with an empty database setting. The unavailable-database test also exercises a closed loopback port.
+
+Recommended required check for `main`: **Build and test (.NET 10)** under **FactoryMind CI**. Select it after the first hosted run if the repository owner approves branch protection.
+
 ## Docker Compose development environment
 
 Use Docker Compose v2 or newer with Linux containers. Run commands at the repository root. The `factorymind-dev` project runs the API and PostgreSQL 16 on `factorymind-dev-network`. The frontend directory has no application yet.
