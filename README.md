@@ -46,6 +46,32 @@ The final command explicitly applies pending migrations over the Compose network
 
 Stop and remove the development containers with `docker compose down`. Start again with `docker compose up -d --wait`. The named volume `factorymind-dev-pgdata` retains the data. Avoid the volume removal flag when shutting down.
 
+## API diagnostics
+
+The Compose API runs in Development at `http://127.0.0.1:15080`. For the direct .NET command below, use port 5080 and set `ASPNETCORE_ENVIRONMENT=Development` to enable documentation.
+
+| GET endpoint | Expected result |
+| --- | --- |
+| [Liveness](http://127.0.0.1:15080/health) | 200 Healthy while the API can serve requests, independent of the database |
+| [Readiness](http://127.0.0.1:15080/ready) | 200 Healthy when PostgreSQL is reachable, otherwise 503 with a safe problem response |
+| [System information](http://127.0.0.1:15080/api/v1/system/info) | 200 with the application name |
+| [Swagger UI](http://127.0.0.1:15080/docs/index.html) | Interactive explorer in Development only |
+| [OpenAPI](http://127.0.0.1:15080/openapi/v1.json) | JSON contract in Development only |
+
+Send an optional UUID in `X-Correlation-ID`. The API returns the ID in the response header and generates one when absent. Invalid values return 400 with a fresh ID. Problem responses use `application/problem+json` and include a stable `code` and `correlationId`. Unexpected failures return 500 without exception details.
+
+Verify with curl from PowerShell. The last HTTP request deliberately tests validation.
+
+```powershell
+curl.exe -i http://127.0.0.1:15080/health
+curl.exe -i http://127.0.0.1:15080/ready
+curl.exe -i -H "X-Correlation-ID: 59f3a369-56ed-42b1-a7e4-9a5547765140" http://127.0.0.1:15080/api/v1/system/info
+curl.exe -i -H "X-Correlation-ID: invalid" http://127.0.0.1:15080/api/v1/system/info
+docker compose logs --tail 20 api
+```
+
+Match the response ID to the JSON request log's `CorrelationId`. The API logs the route template, status and elapsed milliseconds. Keep secrets out of identifiers. The integration suite checks unavailable database behavior without stopping the local database.
+
 ## Local PostgreSQL and migrations
 
 For manual database work, start a local PostgreSQL server and use its client tools. With a local administrator account, create a development role and database once. The first command prompts for a new password.
