@@ -4,12 +4,40 @@ FactoryMind is a computerized maintenance management system for mechanical manuf
 
 ## Build and test
 
-Install the .NET 10 SDK and ensure NuGet packages are accessible. Run these commands from the repository root.
+Install the .NET 10 SDK and ensure NuGet packages are accessible. The integration suite requires a running Docker engine with Linux containers. Testcontainers starts an isolated PostgreSQL 16 instance with a random password and removes it after the test. No local database connection is required for tests.
+
+Run these commands from the repository root.
 
 ```sh
 dotnet restore
 dotnet build --no-restore
 dotnet test --no-build
+```
+
+## Local PostgreSQL and migrations
+
+For manual database work, start a local PostgreSQL server and use its client tools. With a local administrator account, create a development role and database once. The first command prompts for a new password.
+
+```sh
+createuser -h localhost -U postgres --pwprompt factorymind_dev
+createdb -h localhost -U postgres --owner=factorymind_dev factorymind_dev
+```
+
+Both hosts read `ConnectionStrings:FactoryMind` from their environment's configuration. For local PowerShell, enter the complete Npgsql connection string at the masked prompt. Use host `localhost`, database and username `factorymind_dev`, and the password chosen above. Verify the target before running migrations. The variable is inherited by child processes in this session.
+
+```powershell
+dotnet tool restore
+$env:ConnectionStrings__FactoryMind = [System.Net.NetworkCredential]::new('', (Read-Host 'Npgsql connection string' -AsSecureString)).Password
+dotnet ef database update --project src/FactoryMind.Infrastructure --startup-project src/FactoryMind.Api
+dotnet ef migrations list --project src/FactoryMind.Infrastructure --startup-project src/FactoryMind.Api
+```
+
+Run the update again to verify that no migrations remain. Clear the session value with `Remove-Item Env:ConnectionStrings__FactoryMind` when finished. For shared environments, inject the value from the environment's secret store. Keep credentials out of files, command arguments and logs.
+
+The baseline records migration history only. Neither host runs migrations on startup. To scaffold a reviewed model change, run the following command with a descriptive migration name, then inspect the migration and snapshot before applying it.
+
+```sh
+dotnet ef migrations add ChangeName --project src/FactoryMind.Infrastructure --startup-project src/FactoryMind.Api --output-dir Persistence/Migrations
 ```
 
 ## Run locally
