@@ -1,5 +1,6 @@
 using FactoryMind.Api;
 using FactoryMind.Application;
+using FactoryMind.Application.Identity;
 using FactoryMind.Application.SystemInfo;
 using FactoryMind.Infrastructure;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -11,6 +12,7 @@ builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
 builder.Logging.AddFilter((category, _) => category == typeof(RequestLogging).FullName);
 builder.Services.AddApplication().AddInfrastructure(builder.Configuration);
+builder.Services.AddAccessTokens(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiErrors>();
 builder.Services.AddOpenApi(options => options.AddOperationTransformer((operation, _, _) =>
@@ -27,11 +29,45 @@ builder.Services.AddOpenApi(options => options.AddOperationTransformer((operatio
 }));
 
 var app = builder.Build();
+if (args is ["provision-account"])
+{
+    // Operator-only command. No password in arguments, application logs or HTTP endpoints.
+    if (!Console.IsInputRedirected)
+        throw new InvalidOperationException("Provide account details through redirected standard input.");
+    var name = Console.ReadLine();
+    var role = Console.ReadLine();
+    var factory = Console.ReadLine();
+    var password = Console.ReadLine();
+    await using var scope = app.Services.CreateAsyncScope();
+    var accounts = scope.ServiceProvider.GetRequiredService<IAccounts>();
+    if (string.IsNullOrWhiteSpace(name) || role == null || factory == null ||
+        string.IsNullOrEmpty(password) || password.Length > 256 ||
+        (factory.Length > 0 && !Guid.TryParse(factory, out _)) ||
+        !await accounts.ProvisionAsync(name, password, role, factory.Length == 0 ? null : Guid.Parse(factory)))
+    {
+        Console.Error.WriteLine("Account provisioning failed.");
+        Environment.ExitCode = 1;
+    }
+    return;
+}
 app.UseMiddleware<RequestLogging>();
 app.UseExceptionHandler();
+app.UseAuthentication();
 app.UseStatusCodePages(context =>
     ApiErrors.Problem(context.HttpContext, context.HttpContext.Response.StatusCode)
         .ExecuteAsync(context.HttpContext));
+
+app.UseAuthorization();
+app.MapIdentityRoutes();
+app.MapAdministration();
+
+// Serve a built SPA only from an explicitly configured local development directory.
+if (app.Environment.IsDevelopment() && app.Configuration["PreviewRoot"] is { Length: > 0 } root)
+{
+    var files = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath(root));
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+}
 
 if (app.Environment.IsDevelopment())
 {

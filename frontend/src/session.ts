@@ -1,0 +1,87 @@
+const root = '/api/v1'
+const channel = new BroadcastChannel('factorymind-session')
+let access = ''
+let sessionId = ''
+let epoch = 0
+const lock = <T>(work: () => Promise<T>) => navigator.locks.request('factorymind-refresh', work)
+
+function reset() {
+    access = sessionId = ''
+    epoch++
+    window.dispatchEvent(new Event('signed-out'))
+}
+channel.onmessage = reset
+
+async function authenticate(action: 'refresh' | 'login', credentials?: object) {
+    const start = epoch
+    const response = await fetch(root + '/auth/' + action, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-FactoryMind-Request': '1' },
+        body: credentials && JSON.stringify(credentials),
+    })
+    if (!response.ok) {
+        if (action === 'refresh') reset()
+        throw new Error(
+            response.status === 401
+                ? 'Check your username and password or try again later.'
+                : 'Sign-in is unavailable.',
+        )
+    }
+    const result = await response.json()
+    if (epoch !== start || (action === 'refresh' && sessionId && sessionId !== result.sessionId)) {
+        reset()
+        throw new Error('Your session changed. Sign in again.')
+    }
+    sessionId = result.sessionId
+    access = result.accessToken
+    if (action === 'login') channel.postMessage('changed')
+}
+
+export function login(username: string, password: string) {
+    return lock(() => authenticate('login', { username, password }))
+}
+
+export function logout() {
+    return lock(async () => {
+        const response = await fetch(root + '/auth/logout', {
+            method: 'POST',
+            headers: { 'X-FactoryMind-Request': '1' },
+        })
+        if (!response.ok) throw new Error('Sign-out failed. Please retry.')
+        reset()
+        channel.postMessage('logout')
+    })
+}
+
+export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+    const start = epoch
+    const send = () =>
+        fetch(root + path, {
+            method,
+            cache: 'no-store',
+            headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
+            body: data === undefined ? undefined : JSON.stringify(data),
+        })
+    const previous = access
+    let response = access ? await send() : undefined
+    if (!response || response.status === 401) {
+        await lock(async () => {
+            if (epoch !== start) throw new Error('Session ended.')
+            if (previous === access) await authenticate('refresh')
+        })
+        response = await send()
+    }
+    if (epoch !== start) throw new Error('Session ended.')
+    if (!response.ok) {
+        if (response.status === 401) reset()
+        const messages: Record<number, string> = {
+            400: 'Check all fields, permissions and password requirements.',
+            403: 'You do not have permission for this action.',
+            404: 'This item is no longer available.',
+            409: 'Check for a duplicate, inactive parent or linked records.',
+        }
+        throw new Error(messages[response.status] || 'Request failed. Please try again.')
+    }
+    return response.status === 204 ? (undefined as T) : response.json()
+}

@@ -26,15 +26,21 @@ dotnet build FactoryMind.sln --configuration Release --no-restore
 ./scripts/test-ci.ps1
 ```
 
-The script runs the full solution with `dotnet test FactoryMind.sln --configuration Release --no-build` and checks fresh TRX results. A runner failure, skipped test, missing suite or count below the baseline fails the job. The baseline is 2 unit, 12 integration and 7 architecture tests. Raise the minimums in the script as coverage grows. CI prints summaries only. To investigate failures, run the test command directly on a trusted local machine.
+The script runs the full solution with `dotnet test FactoryMind.sln --configuration Release --no-build` and checks fresh TRX results. A runner failure, skipped test, missing suite or count below the baseline fails the job. The baseline is 2 unit, 30 integration and 7 architecture tests. Raise the minimums in the script as coverage grows. CI prints summaries only. To investigate failures, run the test command directly on a trusted local machine.
+
+The same job also checks the React build and runs the [HTTPS preview test](docs/architecture/administration.md) in Chrome with a disposable PostgreSQL container.
 
 No Compose stack, database credentials or repository secrets are needed. The PostgreSQL migration test obtains its connection from its own disposable container. HTTP tests start with an empty database setting. The unavailable-database test also exercises a closed loopback port.
 
 Recommended required check for `main`: **Build and test (.NET 10)** under **FactoryMind CI**. Select it after the first hosted run if the repository owner approves branch protection.
 
+## Internal access
+
+See [identity and factory access](docs/architecture/identity.md) for signing keys, internal provisioning, HTTPS, refresh cookies and factory permissions. The existing HTTP Compose endpoints remain suitable for diagnostics. Use a separate HTTPS host and an isolated migrated database for sign-in.
+
 ## Docker Compose development environment
 
-Use Docker Compose v2 or newer with Linux containers. Run commands at the repository root. The `factorymind-dev` project runs the API and PostgreSQL 16 on `factorymind-dev-network`. The frontend directory has no application yet.
+Use Docker Compose v2 or newer with Linux containers. Run commands at the repository root. The `factorymind-dev` project runs the API and PostgreSQL 16 on `factorymind-dev-network`. The React preview runs separately over HTTPS.
 
 For first setup, copy `.env.example` to `.env` and set `POSTGRES_PASSWORD` to a unique random hexadecimal value. This PowerShell snippet creates the ignored file without printing the password.
 
