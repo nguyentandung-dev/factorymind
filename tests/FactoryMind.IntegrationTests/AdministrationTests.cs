@@ -10,7 +10,7 @@ using Xunit;
 
 namespace FactoryMind.IntegrationTests;
 
-public class AdministrationTests(IdentityFixture fixture) : IClassFixture<IdentityFixture>
+public partial class AdministrationTests(IdentityFixture fixture) : IClassFixture<IdentityFixture>
 {
     private const string Users = "/api/v1/users";
     private const string Me = "/api/v1/me";

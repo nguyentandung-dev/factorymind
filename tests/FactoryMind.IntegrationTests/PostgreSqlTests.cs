@@ -34,7 +34,14 @@ public class PostgreSqlTests
         var expected = db.Database.GetMigrations().ToArray();
         Assert.Contains(expected, id => id.EndsWith("_Baseline", StringComparison.Ordinal));
 
+        await db.Database.MigrateAsync("20261226133235_AccountDirectoryAndOrganization");
+        Assert.Contains("20261226145038_AssetManagement", await db.Database.GetPendingMigrationsAsync());
+        var factory = new FactoryMind.Infrastructure.Identity.Factory { Name = "Upgrade site" };
+        db.Add(factory);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
         await db.Database.MigrateAsync();
+        Assert.Equal(factory.Name, (await db.FindAsync<FactoryMind.Infrastructure.Identity.Factory>(factory.Id))!.Name);
         Assert.Equal(expected, await db.Database.GetAppliedMigrationsAsync());
 
         await using var secondScope = provider.CreateAsyncScope();
