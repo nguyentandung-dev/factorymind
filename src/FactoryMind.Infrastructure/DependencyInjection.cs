@@ -1,4 +1,9 @@
+using FactoryMind.Application.Administration;
+using FactoryMind.Infrastructure.Organization;
+using FactoryMind.Application.Identity;
+using FactoryMind.Infrastructure.Identity;
 using FactoryMind.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,6 +15,15 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddIdentityCore<IdentityUser<Guid>>(options =>
+        {
+            options.Password.RequiredLength = 14;
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<FactoryMindDbContext>();
+        services.AddScoped<IAccounts, Accounts>();
+        services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<IOrganization, OrganizationDirectory>();
         var checks = services.AddHealthChecks();
         if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("FactoryMind")))
             checks.AddCheck("postgresql", () => HealthCheckResult.Unhealthy());
