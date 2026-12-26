@@ -1,0 +1,55 @@
+# Build, test and editor output
+[Bb]in/
+[Oo]bj/
+TestResults/
+artifacts/
+coverage/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+node_modules/
+dist/
+
+# Local secrets and certificates
+.env
+.env.*
+!.env.example
+secrets/
+secrets*.json
+appsettings.*.local.json
+appsettings.Local.json
+appsettings.Development.json
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Logs and temporary files
+logs/
+*.log*
+tmp/
+temp/
+*.tmp
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Private planning and AI material
+.ai/
+.codex/
+.claude/
+prompts/
+*prompt*.md
+*prompt*.txt
+private/
+internal/
+tasks/
+.task*/
+private-tasks/
+[Tt][Aa][Ss][Kk][-_ 0-9]*.*
+AGENTS.md
+CLAUDE.md
