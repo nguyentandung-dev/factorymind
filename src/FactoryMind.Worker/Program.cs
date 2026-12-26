@@ -1,4 +1,8 @@
+using FactoryMind.Application;
+using FactoryMind.Infrastructure;
+
 var builder = Host.CreateApplicationBuilder(args);
+builder.Services.AddApplication().AddInfrastructure();
 builder.Services.AddHostedService<Worker>();
 
 await builder.Build().RunAsync();

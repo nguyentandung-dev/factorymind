@@ -40,7 +40,9 @@ All projects target `net10.0` and use the `FactoryMind.` prefix.
 | Api | HTTP host | Application, Infrastructure |
 | Worker | Background host | Application, Infrastructure |
 
-The three xUnit projects under `tests/` check application assembly loading, the API health response, and domain dependency boundaries. The `frontend/`, `docs/`, and `scripts/` directories are reserved for future work.
+The xUnit projects under `tests/` cover assembly loading, project dependencies, and HTTP responses. Try [system information](http://127.0.0.1:5080/api/v1/system/info) to see the public application name.
+
+See the [architecture overview](docs/architecture/overview.md), [module boundaries](docs/architecture/module-boundaries.md), and [architecture decision](docs/adr/0001-modular-monolith.md).
 
 ## Local files
 
