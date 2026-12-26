@@ -3,6 +3,19 @@ set -euo pipefail
 
 # Only change certificate trust on the ephemeral hosted runner.
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]
+[[ $EUID -ne 0 ]]
+if ! command -v certutil >/dev/null; then
+  sudo apt-get update
+  sudo apt-get install -y libnss3-tools
+fi
+
+# Initialize Chrome's shared NSS database before first launch, as the browser user.
+nssdb="$HOME/.pki/nssdb"
+if [[ ! -f "$nssdb/cert9.db" ]]; then
+  mkdir -p "$nssdb"
+  certutil -N -d "sql:$nssdb" --empty-password
+fi
+export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs${SSL_CERT_DIR:+:$SSL_CERT_DIR}"
 dotnet dev-certs https --trust
 dotnet dev-certs https --check --trust
 dotnet tool restore
