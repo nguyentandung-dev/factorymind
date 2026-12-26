@@ -16,9 +16,15 @@ Domain owns business rules, entities and value objects. Application coordinates 
 
 ## Following a request
 
-1. Both hosts call `AddApplication()` and `AddInfrastructure()` before building. Application registers the stateless `SystemInfoService` as a singleton. Infrastructure has no adapters to register yet.
+1. Both hosts call `AddApplication()` and `AddInfrastructure(builder.Configuration)` before building. Application registers the stateless `SystemInfoService` as a singleton. Infrastructure registers a scoped `FactoryMindDbContext` using Npgsql.
 2. For `GET /api/v1/system/info`, ASP.NET Core injects the service into the route handler. The service returns a public name. The API serializes it as `{"name":"FactoryMind"}`. No configuration or host metadata enters the response.
 3. The separate `/health` route uses ASP.NET Core health checks. The Worker waits for cancellation until jobs are introduced.
+
+## Persistence
+
+Infrastructure owns the EF Core model and migrations. Resolve a context per request or background job scope. The connection string is required when the context is resolved. Neither public endpoint needs database access. See the [local setup instructions](../../README.md#local-postgresql-and-migrations).
+
+The baseline uses EF's migration transaction and the primary key on the migration history ID. There are no business tables yet. Add foreign keys, uniqueness and check constraints with the owning module's model. Use a single SaveChanges operation for atomic writes where possible and an explicit transaction for related operations spanning multiple saves.
 
 ## Adding functionality
 

@@ -1,0 +1,58 @@
+using FactoryMind.Infrastructure;
+using FactoryMind.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace FactoryMind.IntegrationTests;
+
+public class PostgreSqlTests
+{
+    [Fact]
+    public async Task FreshDatabaseConnectsAndAppliesBaselineExactlyOnce()
+    {
+        await using var postgres = new PostgreSqlBuilder("postgres:16")
+            .WithPassword(Guid.NewGuid().ToString("N"))
+            .Build();
+        await postgres.StartAsync();
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:FactoryMind"] = postgres.GetConnectionString()
+            }).Build();
+        await using var provider = new ServiceCollection()
+            .AddInfrastructure(configuration)
+            .BuildServiceProvider(validateScopes: true);
+
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FactoryMindDbContext>();
+        Assert.True(await db.Database.CanConnectAsync());
+        Assert.Empty(await db.Database.GetAppliedMigrationsAsync());
+        var expected = db.Database.GetMigrations().ToArray();
+        Assert.Contains(expected, id => id.EndsWith("_Baseline", StringComparison.Ordinal));
+
+        await db.Database.MigrateAsync();
+        Assert.Equal(expected, await db.Database.GetAppliedMigrationsAsync());
+
+        await using var secondScope = provider.CreateAsyncScope();
+        var second = secondScope.ServiceProvider.GetRequiredService<FactoryMindDbContext>();
+        await second.Database.MigrateAsync();
+        Assert.Equal(expected, await second.Database.GetAppliedMigrationsAsync());
+        Assert.Empty(await second.Database.GetPendingMigrationsAsync());
+    }
+
+    [Fact]
+    public async Task MissingConfigurationFailsBeforeConnecting()
+    {
+        await using var provider = new ServiceCollection()
+            .AddInfrastructure(new ConfigurationBuilder().Build())
+            .BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            scope.ServiceProvider.GetRequiredService<FactoryMindDbContext>());
+        Assert.Contains("ConnectionStrings:FactoryMind", error.Message);
+    }
+}
