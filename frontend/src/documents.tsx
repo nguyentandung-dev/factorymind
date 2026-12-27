@@ -1,3 +1,4 @@
+import { date } from './format'
 import { useEffect, useState } from 'react'
 import { Download, FileText, Plus } from 'lucide-react'
 import { Form, Dialog } from './forms'
@@ -74,7 +75,7 @@ function Library({ root, manager, editor }: { root: string; manager: boolean; ed
             {editor && <button className="primary" onClick={() => show('Upload PDF')}><Plus />Upload PDF</button>}
         </div>
         {error && <p role="alert">{error}</p>}
-        {!visible && !error && <p>Loading documents…</p>}
+        {!visible && !error && <p className="loading" role="status">Loading documents…</p>}
         {visible?.length === 0 && <p className="empty">{query ? 'No matching documents.' : 'No documents available.'}</p>}
         {visible?.map(v => <article key={v.id}>
             <div className="library-tools">
@@ -102,7 +103,7 @@ function Library({ root, manager, editor }: { root: string; manager: boolean; ed
                     <button onClick={() => show('New version', v)}>New version</button>}
             </div>
             <details><summary>Version history</summary>
-                {v.history.map(h => <p key={h.action}>{h.action} · {new Date(h.at).toLocaleString()} · {h.actor}</p>)}
+                {v.history.map(h => <p key={h.action}>{h.action} · {date(h.at)} · {h.actor}</p>)}
                 <small>SHA-256 · {v.sha256}</small>
             </details>
         </article>)}
@@ -121,6 +122,7 @@ function Library({ root, manager, editor }: { root: string; manager: boolean; ed
                 </Form> : dialog === 'Page text' ?
                     <div>{chunks.error && <p role="alert">{chunks.error}</p>}
                         <p>Untrusted document text · {selected?.chunkCount} chunks</p>
+                        {!chunks.data && !chunks.error && <p role="status">Loading pages...</p>}
                         {chunks.data?.map(c => <div key={c.ordinal}><b>Page {c.page} · Chunk {c.ordinal + 1}</b>
                             <p className="page-text">{c.text}</p></div>)}
                     </div> :

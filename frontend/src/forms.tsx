@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useLayoutEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowRight, X } from 'lucide-react'
 
 type Done = () => void
@@ -31,7 +31,7 @@ export function Form({
         }
     }
     return (
-        <form onSubmit={send}>
+        <form aria-busy={busy} onSubmit={send}>
             {children}
             {error && <p role="alert">{error}</p>}
             <button className="primary" disabled={busy}>
@@ -43,11 +43,19 @@ export function Form({
 }
 
 export function Dialog({ title, close, children }: { title: string; close: Done; children: ReactNode }) {
+    const dialog = useRef<HTMLDialogElement>(null)
+    useLayoutEffect(() => {
+        const element = dialog.current!
+        const trigger = document.activeElement
+        element.showModal()
+        return () => {
+            element.close()
+            if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+        }
+    }, [])
     return (
         <dialog
-            ref={(d) => {
-                if (d && !d.open) d.showModal()
-            }}
+            ref={dialog}
             onCancel={close}
             aria-label={title}
         >

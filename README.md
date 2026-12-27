@@ -2,6 +2,54 @@
 
 FactoryMind is a computerized maintenance management system for mechanical manufacturing across multiple factories. The React console and ASP.NET Core API support internal accounts, organization administration, [factory-scoped asset management](docs/architecture/assets.md), [incident reporting and manual triage](docs/architecture/incidents.md), [corrective work orders](docs/architecture/work-orders.md), [work execution](docs/architecture/work-execution.md) and [spare parts and maintenance costs](docs/architecture/spare-parts.md).
 
+## Local release candidate
+
+This is a local demo with synthetic data. Copilot uses deterministic offline matching over approved documents and can abstain when evidence is missing. The demo makes no paid AI calls. It does not establish real-model accuracy, safe maintenance advice or production readiness. Check the cited page before acting.
+
+[Architecture, ERD and API flows](docs/release.md) / [Recovery rehearsal and release gates](docs/release-gates.md) / [Performance and security findings](docs/architecture/release-readiness.md)
+
+Use this path for the synthetic portfolio demo. The development Compose instructions further down are independent. The candidate targets **Windows with Docker Desktop running Linux containers**, Compose v2 or newer, local Docker context, Windows PowerShell, Python 3.11+, .NET 10 SDK, Node 20.19+ with npm, curl.exe and installed Chrome. Allow several GB for images and registry access during builds. Use a trusted local checkout, ordinary user account and a clean terminal. No external model, paid service or root .env file is required.
+
+From the repository root, check the current user's localhost certificate. If the first check fails, run `dotnet dev-certs https --trust` interactively and check again. Never bypass TLS validation.
+
+```powershell
+dotnet dev-certs https --check --trust
+npm.cmd --prefix frontend ci
+python scripts/release.py init portfolio --port 23443
+```
+
+Stop on any failure. Initialization reserves a new name and checks the loopback port, exports a password-protected local development certificate, builds the services, starts PostgreSQL, checks for an empty database, runs the EF migrator explicitly, provisions the bootstrap account and starts the API and Worker. Chrome creates a synthetic press line through the application and checks the result. Existing names are refused. Choose another name and unused port for each fresh environment. Allow several minutes for the first build.
+
+Open [the local demo](https://localhost:23443/) or the port you selected. Find the randomly generated role suffix and shared synthetic password in the current user's protected folder. Keep these values private.
+
+```powershell
+notepad "$env:LOCALAPPDATA\FactoryMindRC\demo-portfolio\roles.json"
+```
+
+Append the value of `tag` to **Operator**, **Supervisor**, **Technician** or **Manager**. Use the value of `secret` as the password. These accounts belong to the same isolated factory. Use Sign out between roles. Cookies are shared by localhost ports, so use a separate browser profile from other localhost demos.
+
+### Seven-minute walkthrough
+
+| Minute | Role | What to show |
+| --- | --- | --- |
+| 0-1 | Operator | Open Incidents, select Oil leak at cylinder and view Photo 1. Point out the absence of administrative and supervisory actions. |
+| 1-3 | Supervisor | Inspect the incident and then open Work orders -> Service drive. Trace draft, approval and assignment. The order and oil leak are separate examples. |
+| 3-4 | Technician | Open My Work, inspect the assigned task and its checklist. Leave the assignment open for repeat verification. |
+| 4-6 | Technician | Open Documents and download Press guide. In Copilot start a chat for PR-1 and ask "Sample limits". Open the page-one citation. Ask "Missing spindle torque" to demonstrate abstention. This is deterministic offline retrieval. |
+| 6-7 | Manager | Inspect BR-42 in Spare parts and its opening movement of five bearings. Open Dashboard for the current UTC date and explain why incomplete history leaves some metrics unavailable. |
+
+### Operate the demo
+
+```powershell
+curl.exe -fsS https://localhost:23443/health
+curl.exe -fsS https://localhost:23443/ready
+python scripts/release.py verify portfolio
+python scripts/release.py stop portfolio
+python scripts/release.py start portfolio
+```
+
+Health tests the API process. Readiness checks PostgreSQL connectivity. Startup also checks the SPA and running services. The frontend publisher exits successfully after copying built assets. Worker ingestion is exercised when the PDF becomes READY. Verify performs sign-ins and writes a chat. Use `python scripts/release.py ci portfolio` only on a disposable source to run all Chrome workflows. It adds separate synthetic factories. Stop retains volumes, configuration and credentials. Start neither reseeds nor migrates. Use a new isolated name for a different build. Follow the [recovery guide](docs/release.md#backup-and-restore) before discarding anything.
+
 ## Build and test
 
 Install the .NET 10 SDK and ensure NuGet packages are accessible. The integration suite requires a running Docker engine with Linux containers. Testcontainers starts an isolated PostgreSQL 16 instance with a random password and removes it after the test. No local database connection is required for tests.

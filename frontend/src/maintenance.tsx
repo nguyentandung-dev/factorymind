@@ -1,3 +1,4 @@
+import { date } from './format'
 import { useState } from 'react'
 import { CalendarDays, List, Plus, RefreshCw } from 'lucide-react'
 import { Dialog, Form } from './forms'
@@ -79,6 +80,7 @@ function Planner({ root }: { root: string }) {
             <button aria-label="Refresh schedule" onClick={refresh}><RefreshCw /></button>
             <button className="primary" onClick={() => edit('new')}><Plus />New plan</button>
         </div>
+        {month && !data && !error && <p role="status" className="loading">Loading schedule...</p>}
         {error && <p role="alert">{error}</p>}
         {!month && <p>Select a month to see scheduled maintenance.</p>}
         {data && <>
@@ -115,7 +117,7 @@ function Planner({ root }: { root: string }) {
             {revisions.error && <p role="alert">{revisions.error}</p>}
             {revisions.data?.map(({ actor, at, settings: s }) => <article className="pm-revision" key={s.version}>
                 <strong>{s.title} · {s.active ? 'Active' : 'Paused'}</strong>
-                <p>{actor} · {new Date(at).toLocaleString()}</p>
+                <p>{actor} · {date(at)}</p>
                 <p>{recurrence(s)} from {s.start} · {s.timeZone} · Due +{s.dueDays} days</p>
                 <ul>{s.checklist.map(c => <li key={c}>{c}</li>)}</ul>
             </article>)}

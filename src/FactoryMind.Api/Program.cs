@@ -20,6 +20,7 @@ builder.Logging.AddFilter((category, _) => category == typeof(RequestLogging).Fu
     category == typeof(FactoryMind.Infrastructure.Copilot.InferenceBudget).FullName);
 builder.Services.AddApplication().AddInfrastructure(builder.Configuration);
 builder.Services.AddAccessTokens(builder.Configuration);
+builder.Services.AddRequestLimits();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiErrors>();
 builder.Services.AddOpenApi(options => options.AddOperationTransformer((operation, _, _) =>
@@ -57,6 +58,7 @@ if (args is ["provision-account"])
     }
     return;
 }
+app.Use(RequestPolicy.Protect);
 app.UseMiddleware<RequestLogging>();
 app.UseExceptionHandler();
 app.UseAuthentication();
@@ -65,6 +67,7 @@ app.UseStatusCodePages(context =>
         .ExecuteAsync(context.HttpContext));
 
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapIdentityRoutes();
 app.MapAdministration();
 app.MapAssets();

@@ -1,0 +1,64 @@
+﻿name: ${FM_PROJECT:?Use scripts/release.py}
+x-build: &build
+  context: .
+  dockerfile: release.Dockerfile
+x-db: &connection
+  ConnectionStrings__FactoryMind: Host=db;Database=factorymind;Username=factorymind;Password=${FM_DB:?}
+services:
+  db:
+    image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
+    environment:
+      POSTGRES_USER: factorymind
+      POSTGRES_DB: factorymind
+      POSTGRES_PASSWORD: ${FM_DB:?}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "factorymind"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  migrate:
+    profiles: [tools]
+    build:
+      <<: *build
+      target: migrate
+    environment: *connection
+  frontend:
+    build:
+      <<: *build
+      target: frontend
+    volumes: [web:/public]
+  api:
+    networks: [default, loopback]
+    build:
+      <<: *build
+      target: api
+    depends_on:
+      db: {condition: service_healthy}
+      frontend: {condition: service_completed_successfully}
+    environment:
+      <<: *connection
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: https://+:8443
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /tls/local.pfx
+      ASPNETCORE_Kestrel__Certificates__Default__Password: ${FM_TLS:?}
+      Jwt__SigningKey: ${FM_JWT:?}
+      PreviewRoot: /public
+    volumes:
+      - web:/public:ro
+      - "${FM_CERT:?}:/tls/local.pfx:ro"
+    ports: ["127.0.0.1:${FM_PORT:?}:8443"]
+  worker:
+    build:
+      <<: *build
+      target: worker
+    depends_on:
+      db: {condition: service_healthy}
+    environment: *connection
+volumes:
+  data:
+  web:
+networks:
+  loopback: {}
+  default:
+    internal: true

@@ -1,3 +1,4 @@
+import { date } from './format'
 import { useState } from 'react'
 import { ClipboardList, FileText, Sparkles } from 'lucide-react'
 import { Dialog, Form } from './forms'
@@ -16,7 +17,6 @@ type Review = 'Accepted' | 'Edited' | 'Rejected'
 type Props = { path: string; status: string; version: string; refresh: () => void; showOrder: (id: string) => void }
 const categories = ['Mechanical', 'Electrical', 'Controls', 'Safety', 'Quality', 'Other']
 const priorities = ['Low', 'Medium', 'High', 'Critical']
-const date = (value: string) => new Date(value).toLocaleString()
 
 export function IncidentAssistance({ path, status, version, refresh, showOrder }: Props) {
     const root = path + '/assistance'
@@ -91,6 +91,7 @@ export function IncidentAssistance({ path, status, version, refresh, showOrder }
                 <button disabled={busy || !data} onClick={() => generate('work-order')}><ClipboardList />Draft work order</button>
             </div>
         </>}
+        {!data && !error && <p role="status" className="loading">Loading assistance history...</p>}
         {(error || notice) && <p role="alert">{error || notice}</p>}
         {data?.handovers.map(h => <details key={h.id}>
             <summary>Confirmed handover · {date(h.confirmedAt)}</summary>

@@ -1,3 +1,4 @@
+import { date } from './format'
 import { useData } from './useData'
 import { useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2 } from 'lucide-react'
@@ -82,6 +83,7 @@ function Workspace({ site, manage, supervise }: { site: string; manage: boolean;
     const close = () => { setEdit(undefined); confirm(undefined) }
     const done = () => { close(); reload(r => r + 1) }
     return <>
+        {!error && !(id ? selected : kind ? catalog.data : list.data) && <p role="status" className="loading">Loading equipment...</p>}
         {error && <p role="alert">{error}</p>}
         {id ? <>
             <button className="link" onClick={() => open('')}><ArrowLeft />Back to assets</button>
@@ -104,7 +106,7 @@ function Workspace({ site, manage, supervise }: { site: string; manage: boolean;
                 <h2>Asset history</h2>
                 <ol className="panel events">{history.data?.map((entry, i) =>
                     <li key={i}>
-                        <small>{new Date(entry.at).toLocaleString()} · {entry.actor}</small>
+                        <small>{date(entry.at)} · {entry.actor}</small>
                         <strong>{!entry.from ? entry.to + ' · ' + entry.toLocation :
                             entry.fromLineId !== entry.toLineId ? entry.fromLocation + ' → ' + entry.toLocation :
                             entry.from + ' → ' + entry.to}</strong>

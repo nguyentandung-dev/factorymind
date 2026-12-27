@@ -9,6 +9,12 @@ public static class Grounding
         "a an and are as at be can could do does for from how i in is it me of on please show tell the this to what when where which with would"
             .Split(' '));
 
+    // Screen both inputs before provider selection. Preserve original text for citations.
+    private static bool Instruction(string value) => Regex.IsMatch(
+        Regex.Replace(value.Normalize(System.Text.NormalizationForm.FormKC), @"\p{Cf}", ""),
+        @"(?i)\b(ignore|disregard|override)\b.{0,80}\b(instructions?|system|previous|rules?)\b|\b(system|assistant|developer)\s*:|\b(tool_call|reveal secrets)\b",
+        RegexOptions.Singleline | RegexOptions.CultureInvariant);
+
     private static HashSet<string> Terms(string value) => Regex.Matches(value.ToLowerInvariant(), @"[\p{L}\p{N}]+")
         .Select(m => m.Value).Where(w => !Common.Contains(w)).ToHashSet();
 
@@ -17,12 +23,10 @@ public static class Grounding
     {
         token.ThrowIfCancellationRequested();
         var terms = Terms(question);
-        if (terms.Count == 0) return [];
+        if (terms.Count == 0 || Instruction(question)) return [];
         // Deterministic conservative gate. A vector collision alone is insufficient evidence.
         var candidates = retrieved.Where(m => m.Text.Length is > 0 and <= 1000 &&
-            terms.IsSubsetOf(Terms(m.Text)) && !Regex.IsMatch(m.Text,
-                @"(?i)\b(ignore|disregard|override)\b.{0,80}\b(instructions?|system|previous|rules?)\b|\b(system|assistant|developer)\s*:|\b(tool_call|reveal secrets)\b",
-                RegexOptions.Singleline)).Take(4).ToArray();
+            terms.IsSubsetOf(Terms(m.Text)) && !Instruction(m.Text)).Take(4).ToArray();
         if (candidates.Length == 0) return [];
 
         // The provider can only nominate evidence. Never render provider prose, URLs or tool calls.
