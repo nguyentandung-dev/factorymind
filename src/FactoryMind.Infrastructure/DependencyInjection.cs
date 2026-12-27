@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<Application.Maintenance.Contracts.IPlans, Maintenance.Plans>();
         services.AddScoped<Application.Maintenance.Contracts.IGeneration, Maintenance.Generation>();
+        services.AddScoped<Application.WorkOrders.Contracts.IMaterialsOrders, WorkOrders.OrderDirectory>();
+        services.AddScoped<Application.SpareParts.Contracts.IParts, SpareParts.Parts>();
         var checks = services.AddHealthChecks();
         if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("FactoryMind")))
             checks.AddCheck("postgresql", () => HealthCheckResult.Unhealthy());

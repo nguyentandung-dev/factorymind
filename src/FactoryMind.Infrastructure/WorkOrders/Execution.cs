@@ -68,6 +68,8 @@ internal sealed partial class OrderDirectory
         if (await entries.AnyAsync(t => t.Start < interval.End && interval.Start < t.End)) throw new ConflictException();
         db.Add(new WorkInterval
         {
+            RateId = kind == "labor" ? await db.Set<LaborRate>().Where(r => r.FactoryId == order.FactoryId)
+                .OrderByDescending(r => r.Id).Select(r => (long?)r.Id).FirstOrDefaultAsync() : null,
             WorkOrderId = order.Id, ActorId = actor, Kind = kind, Start = interval.Start, End = interval.End
         });
         return $"{kind}: {interval.Start:O} – {interval.End:O}";

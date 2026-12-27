@@ -1,0 +1,59 @@
+.stock {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+}
+.stock-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 22px 0 14px;
+}
+.stock-tools h2, .stock-tools > button:first-child { margin-right: auto; }
+.stock-tools input { flex: 1 1 200px; }
+.stock-tools [aria-pressed=true], .stock-line button { background: #d5efe6; color: #075e51; }
+.stock-metrics, .stock-row, .stock-pair {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.stock-metrics { margin: 14px 0; }
+.stock-metrics > div {
+    border: 1px solid var(--line);
+    padding: 16px;
+    border-radius: 12px;
+    background: white;
+}
+.stock-metrics strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+.stock-row {
+    grid-template-columns: 1.5fr 1fr 1fr .8fr;
+    width: 100%;
+    text-align: left;
+    padding: 16px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--line);
+}
+.stock-row > span { min-width: 0; }
+.stock small { display: block; font-weight: 400; letter-spacing: normal; text-transform: none; }
+.stock-low, .stock-low small { color: #a33811; }
+.stock-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stock form, .stock fieldset, .stock label { min-width: 0; }
+.stock fieldset { border: 1px solid var(--line); border-radius: 10px; max-height: 190px; overflow: auto; }
+.stock .model-check { display: flex; align-items: center; }
+.stock .model-check input { width: 17px; min-height: 24px; }
+.stock-line, .stock-costs { padding: 16px; border-bottom: 1px solid var(--line); }
+.stock-line > *, .stock-costs > * { margin: 6px 0; }
+.stock summary { color: var(--accent); font-weight: 600; cursor: pointer; }
+.stock-costs { margin: 16px 0; }
+.stock-costs article { padding: 10px 0; }
+@container (max-width: 630px) {
+    .stock-row, .stock-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stock-metrics > div { padding: 10px; }
+    .stock-metrics strong { font-size: 16px; }
+    .stock-metrics > :last-child { grid-column: 1/-1; }
+    .stock-tools h2 { width: 100%; }
+}
+@media (max-width: 1000px) {
+    .shell nav { flex-wrap: wrap; }
+}

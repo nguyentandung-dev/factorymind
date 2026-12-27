@@ -12,6 +12,16 @@ internal sealed class WorkCheck
     public bool Done { get; set; }
 }
 
+internal sealed class LaborRate
+{
+    public long Id { get; init; }
+    public Guid FactoryId { get; init; }
+    public Guid ActorId { get; init; }
+    public DateTimeOffset At { get; init; } = DateTimeOffset.UtcNow;
+    public decimal HourlyRate { get; init; }
+    public required string Currency { get; init; }
+}
+
 internal sealed class WorkInterval
 {
     public Guid Id { get; init; } = Guid.NewGuid();
@@ -20,6 +30,8 @@ internal sealed class WorkInterval
     public required string Kind { get; init; }
     public DateTimeOffset Start { get; init; }
     public DateTimeOffset End { get; init; }
+    public long? RateId { get; init; }
+    public LaborRate? Rate { get; init; }
 }
 
 internal sealed class OrderReceipt
@@ -38,6 +50,13 @@ internal static class ExecutionMapping
         checks.HasOne<WorkOrder>().WithMany().HasForeignKey(c => c.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
         checks.HasIndex(c => new { c.WorkOrderId, c.Label }).IsUnique();
         var times = builder.Entity<WorkInterval>();
+        var rate = builder.Entity<LaborRate>();
+        rate.HasIndex(r => new { r.FactoryId, r.Id });
+        rate.Property(r => r.HourlyRate).HasPrecision(13, 4);
+        rate.HasOne<Identity.Factory>().WithMany().HasForeignKey(r => r.FactoryId).OnDelete(DeleteBehavior.Restrict);
+        rate.HasOne<IdentityUser<Guid>>().WithMany().HasForeignKey(r => r.ActorId).OnDelete(DeleteBehavior.Restrict);
+        rate.ToTable(t => t.HasCheckConstraint("CK_LaborRate_Nonnegative", """ "HourlyRate" >= 0 """));
+        times.HasOne(t => t.Rate).WithMany().HasForeignKey(t => t.RateId).OnDelete(DeleteBehavior.Restrict);
         times.HasOne<WorkOrder>().WithMany().HasForeignKey(t => t.WorkOrderId).OnDelete(DeleteBehavior.Restrict);
         times.HasOne<IdentityUser<Guid>>().WithMany().HasForeignKey(t => t.ActorId).OnDelete(DeleteBehavior.Restrict);
         times.HasIndex(t => new { t.ActorId, t.Kind, t.Start });
