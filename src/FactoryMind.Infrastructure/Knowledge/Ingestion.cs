@@ -42,12 +42,16 @@ internal sealed class Ingestion(FactoryMindDbContext db, IEmbeddingClient client
             throw new AccessDeniedException();
         if (!await db.Set<DocumentVersion>().AnyAsync(v => v.Id == version && v.FactoryId == scope.Factory, token))
             throw new KeyNotFoundException();
+        await using var tx = await db.Database.BeginTransactionAsync(token);
         var changed = await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE ingestion j SET state='PENDING', attempts=0, available_at=now()
             FROM "DocumentVersion" v WHERE j.version_id=v."Id" AND v."Id"={version}
               AND v."FactoryId"={scope.Factory} AND v."State"='Approved' AND j.pipeline={Pipeline} AND j.state='FAILED'
             """, token);
         if (changed != 1) throw new ConflictException();
+        db.Record(scope.Actor, scope.Factory, "Ingestion", version, "RETRY");
+        await db.SaveChangesAsync(token);
+        await tx.CommitAsync(token);
     }
 
     private async Task<string> Vector(string text, CancellationToken token)

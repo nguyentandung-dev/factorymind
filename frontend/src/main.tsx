@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+    Bell, ChartColumn, History,
     MessageSquare,
     BookOpen,
     Boxes,
@@ -34,6 +35,7 @@ import { SpareParts } from './parts'
 import { Copilot } from './copilot'
 import { Documents } from './documents'
 import './style.css'
+import { Dashboard, Activity } from './reporting'
 
 type Grant = { role: string; factoryId: string | null }
 type Account = {
@@ -640,7 +642,11 @@ function App() {
     const incidentGrants = me.access.filter(g => g.factoryId && ['Operator', 'Supervisor'].includes(g.role))
     const supervisor = me.access.some(g => g.factoryId && g.role === 'Supervisor')
     const technician = me.access.some(g => g.factoryId && g.role === 'Technician')
+    const managed = me.access.filter(g => g.role === 'Manager' && g.factoryId).map(g => g.factoryId!)
     const links = [
+        ...(managed.length ? [{ name: 'Dashboard', Icon: ChartColumn }] : []),
+        ...(admin ? [{ name: 'Audit history', Icon: History }] : []),
+        ...(me.access.some(g => g.factoryId) ? [{ name: 'Notifications', Icon: Bell }] : []),
         ...(admin ? [{ name: 'Accounts', Icon: Users }] : []),
         ...(me.access.some(g => g.factoryId) ? [{ name: 'Assets', Icon: Boxes }] : []),
         ...(incidentGrants.length ? [{ name: 'Incidents', Icon: ClipboardList }] : []),
@@ -685,7 +691,10 @@ function App() {
                     </button>
                 </header>
                 {error && <p role="alert">{error}</p>}
-                {active === 'Copilot' ? (
+                {active === 'Dashboard' ? <Dashboard managed={managed} />
+                : active === 'Notifications' || active === 'Audit history' ?
+                    <Activity key={active} audit={active === 'Audit history'} />
+                : active === 'Copilot' ? (
                     <Copilot />
                 ) : active === 'Documents' ? (
                     <Documents grants={me.access} />

@@ -83,7 +83,7 @@ internal sealed partial class OrderDirectory(FactoryMindDbContext db, IAssets as
         return due;
     }
 
-    public async Task<(OrderInfo Order, bool Created)> Create(OrderScope scope, string key, NewOrder input)
+    public async Task<(OrderInfo Order, bool Created)> Create(OrderScope scope, string key, NewOrder input, bool aiConfirmed = false)
     {
         var access = await Authorize(scope, true);
         if (string.IsNullOrWhiteSpace(key) || key.Length > 128 ||
@@ -116,6 +116,7 @@ internal sealed partial class OrderDirectory(FactoryMindDbContext db, IAssets as
         if (input.IncidentId is Guid source)
             order.IncidentCode = await incidents.Link(new IncidentScope(scope.Actor, scope.Factory), source,
                 asset.Id, order.Id, order.Code);
+        if (aiConfirmed) db.Record(scope.Actor, scope.Factory, "WorkOrder", order.Id, "AI_CONFIRM");
         db.Add(order);
         await Save(scope, access, order, "CREATE", null);
         await transaction.CommitAsync();
@@ -206,6 +207,7 @@ internal sealed partial class OrderDirectory(FactoryMindDbContext db, IAssets as
         Guid? previousId = null, string? previous = null, string? reason = null)
     {
         order.Version = Guid.NewGuid();
+        db.Record(scope.Actor, scope.Factory, "WorkOrder", order.Id, action);
         db.Add(new WorkOrderHistory
         {
             WorkOrderId = order.Id, Action = action, ActorId = scope.Actor, Actor = access.Username,

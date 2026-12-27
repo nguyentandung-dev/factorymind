@@ -132,6 +132,7 @@ internal sealed class IncidentDirectory(FactoryMindDbContext db, IAssets assets)
                 AND "AssetId" = {assetId} FOR UPDATE
             """).SingleOrDefaultAsync() ?? throw new KeyNotFoundException();
         if (item.Status is not (TRIAGED or LINKED_TO_WORK_ORDER)) throw new ConflictException();
+        db.Record(scope.Actor, scope.Factory, "Incident", id, "LINK");
         db.Add(new IncidentHistory
         {
             IncidentId = id, ActorId = scope.Actor, Actor = access.Username, Action = "LINK",
@@ -154,6 +155,7 @@ internal sealed class IncidentDirectory(FactoryMindDbContext db, IAssets assets)
         if (item.Status is not (LINKED_TO_WORK_ORDER or RESOLVED)) throw new ConflictException();
         // Only evaluate the sibling orders once the incident lock has been acquired.
         var from = item.Status;
+        db.Record(scope.Actor, scope.Factory, "Incident", id, closing ? "ORDER_CLOSED" : "ORDER_COMPLETED");
         if (await allReady())
         {
             var expected = closing ? RESOLVED : LINKED_TO_WORK_ORDER;
@@ -174,6 +176,7 @@ internal sealed class IncidentDirectory(FactoryMindDbContext db, IAssets assets)
         IncidentStatus? next = null)
     {
         var previous = db.Entry(item).State == EntityState.Added ? null : item.Status.ToString();
+        db.Record(scope.Actor, scope.Factory, "Incident", item.Id, action == "DISPOSITION" ? next.ToString()! : action);
         if (next.HasValue) item.Status = next.Value;
         item.Version = Guid.NewGuid();
         db.Add(new IncidentHistory

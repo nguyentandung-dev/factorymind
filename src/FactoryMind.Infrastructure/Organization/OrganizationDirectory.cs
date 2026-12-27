@@ -96,6 +96,7 @@ internal sealed class OrganizationDirectory(FactoryMindDbContext db) : IOrganiza
         item.Name = input.Name.Trim();
         item.Code = input.Code.Trim().ToUpperInvariant();
         item.Active = input.Active;
+        db.Record(location.Actor, item is Factory ? item.Id : location.FactoryId, item.GetType().Name, item.Id, id == null ? "CREATE" : "UPDATE");
         if (id == null) db.Add((object)item);
         await db.SaveChangesAsync();
         return item.Id;
@@ -105,6 +106,7 @@ internal sealed class OrganizationDirectory(FactoryMindDbContext db) : IOrganiza
     {
         var item = await Find(location, id);
         if (item is Company || item.Active) throw new ConflictException();
+        db.Record(location.Actor, item is Factory ? item.Id : location.FactoryId, item.GetType().Name, item.Id, "DELETE");
         db.Remove((object)item);
         await db.SaveChangesAsync();
     }

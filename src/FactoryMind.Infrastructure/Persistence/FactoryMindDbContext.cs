@@ -22,9 +22,16 @@ public sealed class FactoryMindDbContext(DbContextOptions<FactoryMindDbContext> 
         }
     }
 
+    internal void Record(Guid actor, Guid? factory, string entity, Guid id, string action) =>
+        Add(new AuditEntry(actor, factory, entity, id, action));
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<AuditEntry>().HasIndex(a => new { a.Factory, a.Id });
+        var notice = builder.Entity<Notice>();
+        notice.HasIndex(n => new { n.Recipient, n.EventKey }).IsUnique();
+        notice.HasIndex(n => new { n.Recipient, n.Id });
         Assets.AssetMapping.Configure(builder);
         Incidents.IncidentMapping.Configure(builder);
         WorkOrders.WorkOrderMapping.Configure(builder);

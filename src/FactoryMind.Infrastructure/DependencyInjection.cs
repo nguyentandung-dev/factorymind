@@ -21,6 +21,8 @@ public static class DependencyInjection
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         }).AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<FactoryMindDbContext>();
+        services.AddScoped<Reporting>();
+        services.AddScoped<NotificationDelivery>();
         services.AddScoped<IAccounts, Accounts>();
         services.AddScoped<IUserDirectory, UserDirectory>();
         services.AddScoped<IOrganization, OrganizationDirectory>();

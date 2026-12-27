@@ -34,6 +34,7 @@ internal sealed partial class OrderDirectory : IScheduledOrders
             RequestKey = $"{ScheduledPrefix}{draft.PlanId:N}/{draft.Day.DayNumber}",
             RequestPayload = JsonSerializer.Serialize(new ScheduledSource(draft.PlanId, draft.Day, draft.ScheduledAt))
         };
+        db.Record(owner.Actor, owner.Factory, "WorkOrder", order.Id, "GENERATE");
         db.Add(order);
         foreach (var label in draft.Checklist)
             db.Add(new WorkCheck { WorkOrderId = order.Id, Label = label, Required = true });

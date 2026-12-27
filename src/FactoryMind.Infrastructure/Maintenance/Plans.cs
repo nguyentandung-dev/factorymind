@@ -74,6 +74,7 @@ internal sealed class Plans(FactoryMindDbContext db, IAssets assets, IScheduledO
         plan.Checklist = input.Checklist.Select(s => s.Trim()).ToArray();
         plan.OwnerId = scope.Actor;
         plan.Version = Guid.NewGuid();
+        db.Record(scope.Actor, scope.Factory, "MaintenancePlan", plan.Id, id == null ? "CREATE" : plan.Active ? "UPDATE" : "PAUSE");
         db.Add(new PlanRevision { PlanId = plan.Id, ActorId = scope.Actor, Actor = actor, At = now,
             Snapshot = JsonSerializer.Serialize(plan.Settings()) });
         await db.SaveChangesAsync();

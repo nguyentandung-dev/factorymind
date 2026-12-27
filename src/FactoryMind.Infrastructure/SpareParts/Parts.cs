@@ -87,6 +87,7 @@ internal sealed class Parts(FactoryMindDbContext db, IAccounts accounts, IAssets
         }
         foreach (var model in input.ModelIds.Except(part.Models.Select(m => m.ModelId)).ToArray())
             part.Models.Add(new PartModel { FactoryId = scope.Factory, PartId = part.Id, ModelId = model });
+        db.Record(scope.Actor, scope.Factory, "SparePart", part.Id, partId == null ? "CREATE" : "UPDATE");
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateConcurrencyException) { throw new ConflictException(); }
         return Info(part);
@@ -178,6 +179,7 @@ internal sealed class Parts(FactoryMindDbContext db, IAccounts accounts, IAssets
             OrderId = input.OrderId, IssueId = input.IssueId, Delta = delta, Balance = part.OnHand,
             UnitCost = price, Currency = currency, Key = key, Payload = payload
         };
+        db.Record(scope.Actor, scope.Factory, "SparePart", partId, movement.Kind);
         db.Add(movement);
         if (input.OrderId is Guid orderId)
             await orders.RecordMovement(scope, orderId, input.Kind,

@@ -36,7 +36,7 @@ public sealed class UnitInfo
     public Guid? ParentId { get; init; }
 }
 public sealed record Scope(Guid UserId, bool Admin);
-public sealed record Location(string Kind, Guid? FactoryId = null, Guid? AreaId = null);
+public sealed record Location(string Kind, Guid? FactoryId = null, Guid? AreaId = null, Guid Actor = default);
 public interface IOrganization
 {
     Task<Page<UnitInfo>> List(Scope caller, Location location, Guid? id, string? query, bool? active, int page, int size);

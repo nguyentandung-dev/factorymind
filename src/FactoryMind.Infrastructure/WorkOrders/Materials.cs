@@ -24,6 +24,7 @@ internal sealed partial class OrderDirectory : IMaterialsOrders
 
     public async Task SetRate(OrderScope scope, decimal hourlyRate, string currency)
     {
+        db.Record(scope.Actor, scope.Factory, "LaborRate", scope.Factory, "SET");
         db.Add(new LaborRate { FactoryId = scope.Factory, ActorId = scope.Actor, HourlyRate = hourlyRate, Currency = currency });
         await db.SaveChangesAsync();
     }
