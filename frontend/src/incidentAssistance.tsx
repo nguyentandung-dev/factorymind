@@ -1,3 +1,4 @@
+import { t } from './locale'
 import { date } from './format'
 import { useState } from 'react'
 import { ClipboardList, FileText, Sparkles } from 'lucide-react'
@@ -68,72 +69,72 @@ export function IncidentAssistance({ path, status, version, refresh, showOrder }
         else update(n => n + 1)
     }
 
-    return <section className="incident-ai" aria-label="Incident assistance">
-        <div className="assist-label"><Sparkles size={18} />Copilot · Offline demo</div>
+    return <section className="incident-ai" aria-label={t("Incident assistance")}>
+        <div className="assist-label"><Sparkles size={18} />{t("Copilot · Offline demo")}</div>
         {status === 'REPORTED' && !pending && <>
-            <p>Check the report for a category and priority suggestion. Manual triage is always available.</p>
-            <button disabled={busy || !data} onClick={() => generate()}>Suggest triage</button>
+            <p>{t("Check the report for a category and priority suggestion. Manual triage is always available.")}</p>
+            <button disabled={busy || !data} onClick={() => generate()}>{t("Suggest triage")}</button>
         </>}
         {status === 'REPORTED' && pending && <>
-            <h3>{pending.category} · {pending.priority}</h3>
-            <p>AI suggestion based on “{pending.evidence}” in this report. No triage saved.</p>
+            <h3>{t(pending.category)} · {t(pending.priority)}</h3>
+            <p>{t("AI suggestion based on “")}{pending.evidence}{t("” in this report. No triage saved.")}</p>
             <div className="assist-actions">
-                <button onClick={() => decide('Accepted')}>Accept suggestion</button>
-                <button onClick={() => decide('Edited')}>Edit suggestion</button>
-                <button onClick={() => decide('Rejected')}>Reject suggestion</button>
+                <button onClick={() => decide('Accepted')}>{t("Accept suggestion")}</button>
+                <button onClick={() => decide('Edited')}>{t("Edit suggestion")}</button>
+                <button onClick={() => decide('Rejected')}>{t("Reject suggestion")}</button>
             </div>
         </>}
         {canDraft && <>
-            <p>Preview an AI-generated draft based on confirmed triage. Saving requires your confirmation.</p>
+            <p>{t("Preview an AI-generated draft based on confirmed triage. Saving requires your confirmation.")}</p>
             <div className="assist-actions">
                 {!data?.handovers.some(h => h.version === version) &&
-                    <button disabled={busy || !data} onClick={() => generate('handover')}><FileText />Draft handover</button>}
-                <button disabled={busy || !data} onClick={() => generate('work-order')}><ClipboardList />Draft work order</button>
+                    <button disabled={busy || !data} onClick={() => generate('handover')}><FileText />{t("Draft handover")}</button>}
+                <button disabled={busy || !data} onClick={() => generate('work-order')}><ClipboardList />{t("Draft work order")}</button>
             </div>
         </>}
-        {!data && !error && <p role="status" className="loading">Loading assistance history...</p>}
-        {(error || notice) && <p role="alert">{error || notice}</p>}
+        {!data && !error && <p role="status" className="loading">{t("Loading assistance history...")}</p>}
+        {(error || notice) && <p role="alert">{t(error || notice)}</p>}
         {data?.handovers.map(h => <details key={h.id}>
-            <summary>Confirmed handover · {date(h.confirmedAt)}</summary>
+            <summary>{t("Confirmed handover ·")} {date(h.confirmedAt)}</summary>
             <strong>{h.title}</strong><p className="incident-description">{h.body}</p>
-            <small>Confirmed by {h.confirmedBy}</small>
+            <small>{t("Confirmed by")} {h.confirmedBy}</small>
         </details>)}
         {!!data?.suggestions.length && <details>
-            <summary>Suggestion history ({data.suggestions.length})</summary>
+            <summary>{t("Suggestion history (")}{data.suggestions.length})</summary>
             {data.suggestions.map(s => <article key={s.id}>
-                <strong>{s.decision === 'Pending' && s.version !== version ? 'Superseded' : s.decision} · {s.category} · {s.priority}</strong>
-                <p>Evidence “{s.evidence}” · {s.promptVersion}</p>
-                <small>Requested by {s.generatedBy} · {date(s.generatedAt)}</small>
+                <strong>{s.decision === 'Pending' && s.version !== version ? t("Superseded") : t(s.decision)} · {t(s.category)} · {t(s.priority)}</strong>
+                <p>{t("Evidence “")}{s.evidence}” · {s.promptVersion}</p>
+                <small>{t("Requested by")} {s.generatedBy} · {date(s.generatedAt)}</small>
                 {s.reviewedAt && <>
-                    {s.finalCategory && <p>Saved triage · {s.finalCategory} · {s.finalPriority}</p>}
-                    <p>{s.reason}</p><small>Reviewed by {s.reviewedBy} · {date(s.reviewedAt)}</small>
+                    {s.finalCategory && <p>{t("Saved triage ·")} {t(s.finalCategory)} · {t(s.finalPriority)}</p>}
+                    <p>{s.reason}</p><small>{t("Reviewed by")} {s.reviewedBy} · {date(s.reviewedAt)}</small>
                 </>}
             </article>)}
         </details>}
-        {decision && pending && <Dialog title={decision === 'Rejected' ? 'Reject suggestion' : 'Review triage'} close={close}>
-            <Form label={decision === 'Rejected' ? 'Confirm rejection' : 'Confirm triage'}
+        {decision && pending && <Dialog title={decision === 'Rejected' ? t("Reject suggestion") : t("Review triage")} close={close}>
+            <Form label={decision === 'Rejected' ? t("Confirm rejection") : t("Confirm triage")}
                 done={() => { close(); refresh() }} submit={review}>
-                <p>Suggested · {pending.category} · {pending.priority}</p>
+                <p>{t("Suggested ·")} {t(pending.category)} · {t(pending.priority)}</p>
                 {decision === 'Edited' && <>
-                    <label>Category<select name="category" defaultValue={pending.category}>
-                        {categories.map(v => <option key={v}>{v}</option>)}</select></label>
-                    <label>Priority<select name="priority" defaultValue={pending.priority}>
-                        {priorities.map(v => <option key={v}>{v}</option>)}</select></label>
+                    <label>{t("Category")}<select name="category" defaultValue={pending.category}>
+                        {categories.map(v => <option key={v} value={v}>{t(v)}</option>)}</select></label>
+                    <label>{t("Priority")}<select name="priority" defaultValue={pending.priority}>
+                        {priorities.map(v => <option key={v} value={v}>{t(v)}</option>)}</select></label>
                 </>}
-                {decision !== 'Rejected' && <label>SLA target<input type="datetime-local" name="sla" required /></label>}
-                <label>{decision === 'Rejected' ? 'Rejection reason' : 'Triage notes'}
+                {decision !== 'Rejected' && <label>{t("SLA target")}<input type="datetime-local" name="sla" required /></label>}
+                <label>{decision === 'Rejected' ? t("Rejection reason") : t("Triage notes")}
                     <textarea name="reason" required rows={3} maxLength={2000} /></label>
-                <small>{decision === 'Rejected' ? 'This leaves the incident open for manual triage.' :
-                    'Confirming saves the official classification, priority, notes and SLA.'}</small>
+                <small>{decision === 'Rejected' ? t("This leaves the incident open for manual triage.") :
+                    t("Confirming saves the official classification, priority, notes and SLA.")}</small>
             </Form>
         </Dialog>}
-        {draft && <Dialog title={order ? 'AI-generated work-order draft' : 'AI-generated handover draft'} close={close}>
-            <Form label={order ? 'Save work-order draft' : 'Save handover'} submit={confirm} done={close}>
+        {draft && <Dialog title={order ? t("AI-generated work-order draft") : t("AI-generated handover draft")} close={close}>
+            <Form label={order ? t("Save work-order draft") : t("Save handover")} submit={confirm} done={close}>
                 <strong>{draft.title}</strong><p className="incident-description">{draft.body}</p>
-                {order && <label>Due date and time<input type="datetime-local" name="due" required /></label>}
+                {order && <label>{t("Due date and time")}<input type="datetime-local" name="due" required /></label>}
                 <label className="assist-confirm"><input type="checkbox" name="confirm" required />
-                    I reviewed this draft and its source and confirm saving it.</label>
-                <small>{order ? 'The order stays unapproved and unassigned.' : 'The report is saved here. No notification is sent.'}</small>
+                    {t("I reviewed this draft and its source and confirm saving it.")}</label>
+                <small>{order ? t("The order stays unapproved and unassigned.") : t("The report is saved here. No notification is sent.")}</small>
             </Form>
         </Dialog>}
     </section>

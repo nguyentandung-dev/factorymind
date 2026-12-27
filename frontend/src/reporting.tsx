@@ -1,4 +1,6 @@
-﻿import { quantity } from './format'
+import { fixed } from './format'
+import { t, locale } from './locale'
+import { quantity } from './format'
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { useData } from './useData'
@@ -15,7 +17,7 @@ type Metrics = {
     costs: Record<string, number> | null
 }
 
-const hours = (value: number | null) => value == null ? 'N/A' : value.toFixed(2) + ' h'
+const hours = (value: number | null) => value == null ? 'N/A' : fixed(value) + ' ' + t('h')
 const today = () => new Date().toISOString().slice(0, 10)
 
 export function Dashboard({ managed }: { managed: string[] }) {
@@ -27,17 +29,17 @@ export function Dashboard({ managed }: { managed: string[] }) {
     const id = selected || options?.[0]?.id
     const valid = from && to && from <= to
     const { data, error } = useData<Metrics>(id && valid ? '/factories/' + id + '/dashboard?from=' + from + '&to=' + to : '')
-    if (!id) return <p>{sites.error || (sites.data ? 'No active factories.' : 'Loading factories…')}</p>
+    if (!id) return <p>{t(sites.error || (sites.data ? 'No active factories.' : 'Loading factories…'))}</p>
     return <section className="reports">
         <div className="reportFilters">
-            <label>Factory<select value={id} onChange={e => select(e.target.value)}>
+            <label>{t("Factory")}<select value={id} onChange={e => select(e.target.value)}>
                 {options?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select></label>
-            <label>From (UTC)<input type="date" value={from} max={to} onChange={e => start(e.target.value)} /></label>
-            <label>Through (UTC)<input type="date" value={to} min={from} onChange={e => end(e.target.value)} /></label>
+            <label>{t("From (UTC)")}<input type="date" value={from} max={to} onChange={e => start(e.target.value)} /></label>
+            <label>{t("Through (UTC)")}<input type="date" value={to} min={from} onChange={e => end(e.target.value)} /></label>
         </div>
-        {!valid ? <p role="alert">Choose a valid date range.</p> : error ? <p role="alert">{error}</p> : !data ?
-            <p className="loading" role="status">Loading metrics…</p> : <>
+        {!valid ? <p role="alert">{t("Choose a valid date range.")}</p> : error ? <p role="alert">{t(error)}</p> : !data ?
+            <p className="loading" role="status">{t("Loading metrics…")}</p> : <>
             <div className="metrics">
                 {[
                     ['Incidents', data.incidents, 'Reported in range'],
@@ -47,17 +49,21 @@ export function Dashboard({ managed }: { managed: string[] }) {
                     ['MTTR', hours(data.mttrHours), 'Mean downtime per accepted corrective repair'],
                     ['MTBF', hours(data.mtbfHours), 'Operating time is unavailable'],
                 ].map(([label, value, note]) => <article key={label} className="panel">
-                    {label}<strong>{value}</strong><small>{note}</small>
+                    {t(String(label))}<strong>{typeof value === 'number' ? quantity(value) : value}</strong>
+                    {typeof value === 'number' && <div className="scale" aria-hidden="true">
+                        <div style={{ width: 100 * value / Math.max(1, data.incidents, data.workOrders, data.overdue) + '%' }} />
+                    </div>}
+                    <small>{t(String(note))}</small>
                 </article>)}
             </div>
             <article className="panel">
-                Maintenance cost
+                {t("Maintenance cost")}
                 {data.costs ? Object.entries(data.costs).map(([currency, amount]) =>
                     <strong key={currency}>{currency} {quantity(amount)}</strong>
                 ) : <strong>N/A</strong>}
-                <small>Recorded labor and net parts on orders accepted in range. Returns can change totals until closure.</small>
+                <small>{t("Recorded labor and net parts on orders accepted in range. Returns can change totals until closure.")}</small>
             </article>
-            <p>N/A indicates insufficient evidence or a missing labor rate.</p>
+            <p>{t("N/A indicates insufficient evidence or a missing labor rate.")}</p>
         </>}
     </section>
 }
@@ -110,28 +116,28 @@ export function Activity({ audit }: { audit: boolean }) {
         }} onReset={() => apply('')}>
             {Object.entries({ factory: 'Factory ID', actor: 'Actor ID', entity: 'Entity type', entityId: 'Entity ID',
                 action: 'Action', from: 'From (UTC)', to: 'Through (UTC)' }).map(([key, label]) =>
-                <label key={key}>{label}<input name={key} type={['from', 'to'].includes(key) ? 'date' : 'text'} /></label>)}
-            <div className="tools"><button className="primary">Apply filters</button><button type="reset">Clear</button></div>
+                <label key={key}>{t(String(label))}<input name={key} type={['from', 'to'].includes(key) ? 'date' : 'text'} /></label>)}
+            <div className="tools"><button className="primary">{t("Apply filters")}</button><button type="reset">{t("Clear")}</button></div>
         </form> : <div className="tools">
-            <label className="check"><input type="checkbox" onChange={e => apply(e.target.checked ? 'unread=true' : '')} />Unread only</label>
-            <button onClick={() => apply(query)}><RefreshCw /> Refresh</button>
+            <label className="check"><input type="checkbox" onChange={e => apply(e.target.checked ? 'unread=true' : '')} />{t("Unread only")}</label>
+            <button onClick={() => apply(query)}><RefreshCw /> {t("Refresh")}</button>
         </div>}
-        {(error || failure) && <p role="alert">{error || failure}</p>}
-        {!data && !error && <p className="loading" role="status">Loading…</p>}
-        {data?.length === 0 && <p className="empty" role="status">{audit ? 'No matching events.' : 'No notifications here.'}</p>}
+        {(error || failure) && <p role="alert">{t(error || failure)}</p>}
+        {!data && !error && <p className="loading" role="status">{t("Loading…")}</p>}
+        {data?.length === 0 && <p className="empty" role="status">{audit ? t("No matching events.") : t("No notifications here.")}</p>}
         {data?.map(item => <article className="panel activityItem" key={item.id} data-unread={!audit && !item.read}>
             <div>
-                <b>{audit ? item.entity + ' · ' + item.action : item.kind}</b>
-                <small>{new Date(item.at).toUTCString()}</small>
-                <small>Entity · {item.entityId}</small>
-                <small>Factory · {item.factory || 'Global'}</small>
-                {audit && <small>Actor · {item.actor}</small>}
+                <b>{audit ? item.entity + ' · ' + item.action : t(item.kind)}</b>
+                <small>{new Date(item.at).toLocaleString(locale(), { timeZone: 'UTC', timeZoneName: 'short' })}</small>
+                <small>{t("Entity ·")} {item.entityId}</small>
+                <small>{t("Factory ·")} {item.factory || t("Global")}</small>
+                {audit && <small>{t("Actor ·")} {item.actor}</small>}
             </div>
-            {!audit && <button onClick={() => mark(item)}>{item.read ? 'Mark unread' : 'Mark read'}</button>}
+            {!audit && <button onClick={() => mark(item)}>{item.read ? t("Mark unread") : t("Mark read")}</button>}
         </article>)}
         <footer>
-            {!!before && <button onClick={() => navigate(pages.slice(0, -1))}>Newer</button>}
-            {data?.length === 50 && <button onClick={() => navigate([...pages, data[49].id])}>Older</button>}
+            {!!before && <button onClick={() => navigate(pages.slice(0, -1))}>{t("Newer")}</button>}
+            {data?.length === 50 && <button onClick={() => navigate([...pages, data[49].id])}>{t("Older")}</button>}
         </footer>
     </section>
 }

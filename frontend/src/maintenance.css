@@ -23,8 +23,8 @@
     margin: 0 auto 0 0;
 }
 .pm button[aria-pressed=true] {
-    background: #d5efe6;
-    color: #075e51;
+    background: var(--ok-bg);
+    color: var(--ok);
 }
 .pm .panel, .pm-calendar {
     margin-top: 14px;
@@ -70,14 +70,14 @@
     border: 1px solid var(--line);
 }
 .pm-calendar > div {
-    background: white;
+    background: var(--paper);
     min-height: 90px;
     padding: 7px;
     font-size: 13px;
 }
 .pm-calendar .pm-entry {
     display: block;
-    background-color: #edfaf5;
+    background-color: var(--wash);
     font-size: 12px;
     margin-top: 6px;
     padding: 6px;

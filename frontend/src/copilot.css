@@ -1,14 +1,14 @@
 .copilot, .copilot label, .copilot select { min-width: 0; overflow-wrap: anywhere; }
 .copilot-bar, .chat-compose { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .copilot-bar { margin: 18px 0 10px; }
-.copilot-bar strong, .chat-source { color: #075e51; background: #d5efe6; border-radius: 9px; padding: 9px 12px; }
-.chat-feed { background: white; border: 1px solid var(--line); margin: 16px 0; padding: 16px; border-radius: 16px; max-height: 48dvh; overflow-y: auto; }
+.copilot-bar strong, .chat-source { color: var(--ok); background: var(--ok-bg); border-radius: var(--corner); padding: 9px 12px; }
+.chat-feed { background: var(--paper); border: 1px solid var(--line); margin: 16px 0; padding: 16px; border-radius: var(--corner); max-height: 48dvh; overflow-y: auto; }
 .chat-feed article + article { border-top: 1px solid var(--line); margin-top: 20px; }
-.chat-question { white-space: pre-wrap; margin-left: auto; width: fit-content; max-width: 90%; background: #eef3f8; border-radius: 12px 12px 0 12px; padding: 12px; }
+.chat-question { white-space: pre-wrap; margin-left: auto; width: fit-content; max-width: 90%; background: var(--wash); border-radius: var(--corner); padding: 12px; }
 .chat-feed blockquote { white-space: pre-wrap; border-left: 3px solid var(--accent); padding-left: 12px; margin: 12px 0; }
 .chat-source { text-align: left; max-width: 100%; overflow-wrap: anywhere; }
 .chat-source svg { flex-shrink: 0; }
 .chat-compose label { flex: 1 1 240px; }
-.chat-compose textarea { width: 100%; font: inherit; resize: vertical; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.chat-compose textarea { width: 100%; font: inherit; resize: vertical; border: 1px solid var(--line); border-radius: var(--corner); padding: 12px; }
 .copilot dialog:has(iframe) { width: min(960px, 96vw); }
 .copilot iframe { width: 100%; height: 65dvh; border: 0; }

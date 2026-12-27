@@ -1,3 +1,6 @@
+import { t, useLocale, validate } from './locale'
+import { Language } from './Language'
+import { Simulation } from './Simulation'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -13,7 +16,6 @@ import {
     Building2,
     ChevronLeft,
     ChevronRight,
-    Factory,
     Layers3,
     LogOut,
     Pencil,
@@ -37,6 +39,7 @@ import { Documents } from './documents'
 import './style.css'
 import './workspace.css'
 import { Dashboard, Activity } from './reporting'
+import './industrial.css'
 
 type Grant = { role: string; factoryId: string | null }
 type Account = {
@@ -64,7 +67,9 @@ function Brand() {
     return (
         <div className="brand">
             <span>
-                <Factory size={23} />
+                <svg viewBox="0 0 32 32" width="30" aria-hidden="true" fill="currentColor">
+                    <path d="M3 6h26l-4 5H10v4h12l-4 5h-8v6H3zm11 20 12-13v13h-5v-3l-3 3z"/>
+                </svg>
             </span>
             FactoryMind
         </div>
@@ -76,65 +81,46 @@ function Login({ open }: { open: Done }) {
         <div className="login">
             <section className="intro">
                 <Brand />
-                <div>
-                    <small>OPERATIONS WORKSPACE</small>
-                    <h1>
-                        Maintenance
-                        <br />
-                        in focus<span>.</span>
-                    </h1>
-                    <p>One workspace for your people, production lines and facilities.</p>
+                <div className="mast">
+                    <small>{t("Industrial maintenance")}</small>
+                    <h1>Factory<span>Mind</span></h1>
                 </div>
-                <svg
-                    viewBox="0 0 650 230"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    aria-hidden="true"
-                >
-                    <defs>
-                        <pattern id="windows" width="29" height="22" patternUnits="userSpaceOnUse">
-                            <rect x="2" y="2" width="22" height="15" />
-                        </pattern>
-                    </defs>
-                    <path d="M0 211H650M25 211V98l98-47v47l98-47v47l98-47v47h103v113M365 98l5-73h19l6 73M367 34h25M0 116h422M422 150h54v-40h119v101M476 130h119M443 150v61M497 110V78h74v32M505 78V64h58v14" />
-                    <rect x="48" y="133" width="266" height="47" fill="url(#windows)" />
-                    <path d="M342 211v-76h55v76M342 148h55m-55 12h55m-55 12h55m-55 12h55M490 151h92v40h-92zM535 151v40M17 222h615" />
-                </svg>
+                <Simulation />
             </section>
             <main>
+                <Language />
                 <div className="signin">
                     <Brand />
-                    <h2>Welcome back</h2>
-                    <p>Sign in with your internal account.</p>
+                    <small className="folio">{t("Workspace access")}</small><h2>{t("Welcome back")}</h2>
+                    <p>{t("Sign in with your internal account.")}</p>
                     <Form
-                        label="Sign in"
+                        label={t("Sign in")}
                         submit={(d) => login(field(d, 'username'), String(d.get('password')))}
                         done={open}
                     >
                         <label>
-                            Username
+                            {t("Username")}
                             <input
                                 required
                                 autoComplete="username"
                                 name="username"
-                                placeholder="Enter your username"
+                                placeholder={t("Enter your username")}
                             />
                         </label>
                         <label>
-                            Password
+                            {t("Password")}
                             <input
                                 required
                                 autoComplete="current-password"
                                 type="password"
                                 name="password"
-                                placeholder="Enter your password"
+                                placeholder={t("Enter your password")}
                             />
                         </label>
                     </Form>
                     <div className="note">
                         <ShieldCheck size={17} />
-                        Access is managed by your administrator.
+                        {t("Access is managed by your administrator.")}
                     </div>
                 </div>
             </main>
@@ -146,7 +132,7 @@ function ProfileFields({ me }: { me?: Account }) {
     return (
         <>
             <label>
-                Display name
+                {t("Display name")}
                 <input
                     name="displayName"
                     required
@@ -155,7 +141,7 @@ function ProfileFields({ me }: { me?: Account }) {
                 />
             </label>
             <label>
-                Email
+                {t("Email")}
                 <input name="email" required type="email" maxLength={256} defaultValue={me?.email || ''} />
             </label>
         </>
@@ -170,11 +156,11 @@ function Profile({ me, refresh }: { me: Account; refresh: Done }) {
                 <b className="avatar">{initials(me.displayName || me.username)}</b>
                 <div>
                     <strong>{me.username}</strong>
-                    <p>{[...new Set(me.access.map((a) => a.role))].join(', ')}</p>
+                    <p>{[...new Set(me.access.map((a) => t(a.role)))].join(', ')}</p>
                 </div>
             </div>
             <Form
-                label="Save profile"
+                label={t("Save profile")}
                 done={() => {
                     save(true)
                     refresh()
@@ -183,7 +169,7 @@ function Profile({ me, refresh }: { me: Account; refresh: Done }) {
             >
                 <ProfileFields me={me} />
             </Form>
-            {saved && <p role="status">Profile saved.</p>}
+            {saved && <p role="status">{t("Profile saved.")}</p>}
         </section>
     )
 }
@@ -193,7 +179,7 @@ function AccountForm({ user, sites, done }: { user?: Account; sites: Unit[]; don
     const change = (i: number, g: Grant) => set(access.map((a, j) => (j === i ? g : a)))
     return (
         <Form
-            label={user ? 'Save access' : 'Create account'}
+            label={user ? t("Save access") : t("Create account")}
             done={done}
             submit={(d) =>
                 user
@@ -209,12 +195,12 @@ function AccountForm({ user, sites, done }: { user?: Account; sites: Unit[]; don
             {!user && (
                 <>
                     <label>
-                        Username
+                        {t("Username")}
                         <input required name="username" autoComplete="off" />
                     </label>
                     <ProfileFields />
                     <label>
-                        Initial password
+                        {t("Initial password")}
                         <input
                             name="password"
                             type="password"
@@ -223,15 +209,15 @@ function AccountForm({ user, sites, done }: { user?: Account; sites: Unit[]; don
                             minLength={14}
                             maxLength={256}
                         />
-                        <small>14+ characters with upper and lower case, a digit and a symbol.</small>
+                        <small>{t("14+ characters with upper and lower case, a digit and a symbol.")}</small>
                     </label>
                 </>
             )}
-            {user && <p>Changing access signs {user.username} out of all sessions.</p>}
+            {user && <p>{t("Changing access signs")} {user.username} {t("out of all sessions.")}</p>}
             {access.map((a, i) => (
                 <div className="grant" key={i}>
                     <label>
-                        Role
+                        {t("Role")}
                         <select
                             value={a.role}
                             onChange={(e) =>
@@ -242,19 +228,19 @@ function AccountForm({ user, sites, done }: { user?: Account; sites: Unit[]; don
                             }
                         >
                             {roles.map((r) => (
-                                <option key={r}>{r}</option>
+                                <option key={r} value={r}>{t(r)}</option>
                             ))}
                         </select>
                     </label>
                     {a.role !== 'Admin' && (
                         <label>
-                            Factory
+                            {t("Factory")}
                             <select
                                 required
                                 value={a.factoryId || ''}
                                 onChange={(e) => change(i, { ...a, factoryId: e.target.value })}
                             >
-                                <option value="">Select factory</option>
+                                <option value="">{t("Select factory")}</option>
                                 {sites.map((s) => (
                                     <option key={s.id} value={s.id} disabled={!s.active}>
                                         {s.name}
@@ -266,7 +252,7 @@ function AccountForm({ user, sites, done }: { user?: Account; sites: Unit[]; don
                     {access.length > 1 && (
                         <button
                             type="button"
-                            aria-label="Remove grant"
+                            aria-label={t("Remove grant")}
                             onClick={() => set(access.filter((_, j) => j !== i))}
                         >
                             <X />
@@ -276,7 +262,7 @@ function AccountForm({ user, sites, done }: { user?: Account; sites: Unit[]; don
             ))}
             <button type="button" onClick={() => set([...access, { role: 'Operator', factoryId: null }])}>
                 <Plus />
-                Add grant
+                {t("Add grant")}
             </button>
         </Form>
     )
@@ -285,7 +271,7 @@ function AccountForm({ user, sites, done }: { user?: Account; sites: Unit[]; don
 function UnitForm({ unit, done, path }: { unit?: Unit; done: Done; path: string }) {
     return (
         <Form
-            label={unit ? 'Save changes' : 'Create'}
+            label={unit ? t("Save changes") : t("Create")}
             done={done}
             submit={(d) =>
                 api(path + (unit ? '/' + unit.id : ''), unit ? 'PUT' : 'POST', {
@@ -296,11 +282,11 @@ function UnitForm({ unit, done, path }: { unit?: Unit; done: Done; path: string 
             }
         >
             <label>
-                Name
+                {t("Name")}
                 <input required name="name" maxLength={160} defaultValue={unit?.name} />
             </label>
             <label>
-                Code
+                {t("Code")}
                 <input
                     required
                     name="code"
@@ -311,11 +297,10 @@ function UnitForm({ unit, done, path }: { unit?: Unit; done: Done; path: string 
             </label>
             <label className="check">
                 <input type="checkbox" name="active" defaultChecked={unit?.active ?? true} />
-                Active
+                {t("Active")}
             </label>
             <small>
-                Inactive locations and their children are hidden from operational users. Only inactive,
-                unreferenced locations can be deleted.
+                {t("Inactive locations and their children are hidden from operational users. Only inactive, unreferenced locations can be deleted.")}
             </small>
         </Form>
     )
@@ -402,11 +387,11 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                             reset()
                         }}
                     >
-                        {company?.name || 'Company'}
+                        {company?.name || t("Company")}
                     </button>
                     {admin && company && (
                         <button
-                            aria-label="Edit company"
+                            aria-label={t("Edit company")}
                             onClick={() => edit({ kind: 'Edit company', row: company })}
                         >
                             <Pencil />
@@ -431,8 +416,8 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                 <label className="search">
                     <Search />
                     <input
-                        aria-label="Search"
-                        placeholder={people ? 'Search name, username or email' : 'Search name or code'}
+                        aria-label={t("Search")}
+                        placeholder={people ? t("Search name, username or email") : t("Search name or code")}
                         value={q}
                         onChange={(e) => {
                             search(e.target.value)
@@ -442,38 +427,38 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                 </label>
                 {!people && admin && (
                     <select
-                        aria-label="Filter status"
+                        aria-label={t("Filter status")}
                         value={filter}
                         onChange={(e) => {
                             setFilter(e.target.value)
                             setPage(1)
                         }}
                     >
-                        <option value="">All statuses</option>
-                        <option value="true">Active</option>
-                        <option value="false">Inactive</option>
+                        <option value="">{t("All statuses")}</option>
+                        <option value="true">{t("Active")}</option>
+                        <option value="false">{t("Inactive")}</option>
                     </select>
                 )}
                 {admin && (
                     <button className="primary" onClick={() => edit({ kind: 'Add ' + noun })}>
                         <Plus />
-                        Add {noun}
+                        {t("Add")} {t(noun)}
                     </button>
                 )}
             </div>
             <section className="panel list">
                 <div className="row heading">
-                    <span>{people ? 'Account' : noun}</span>
-                    <span>{people ? 'Access' : 'Code'}</span>
-                    <span>Status</span>
+                    <span>{people ? t("Account") : t(noun)}</span>
+                    <span>{people ? t("Access") : t("Code")}</span>
+                    <span>{t("Status")}</span>
                     <span />
                 </div>
                 {error ? (
-                    <p role="alert">{error}</p>
+                    <p role="alert">{t(error)}</p>
                 ) : !data ? (
-                    <p role="status" className="loading">Loading…</p>
+                    <p role="status" className="loading">{t("Loading…")}</p>
                 ) : !data.total ? (
-                    <p className="empty">No matching records.</p>
+                    <p className="empty">{t("No matching records.")}</p>
                 ) : (
                     data.items.map((r) => {
                         const user = 'username' in r
@@ -511,11 +496,11 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                                     {user
                                         ? r.access.map((a) => (
                                               <div key={a.role + a.factoryId}>
-                                                  {a.role}
+                                                  {t(a.role)}
                                                   {a.factoryId
                                                       ? ' · ' +
                                                         (sites.find((s) => s.id === a.factoryId)?.name ||
-                                                            'Unavailable')
+                                                            t("Unavailable"))
                                                       : ''}
                                               </div>
                                           ))
@@ -523,14 +508,14 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                                 </div>
                                 <div>
                                     <span className={'badge ' + (enabled ? 'on' : '')}>
-                                        {enabled ? 'Active' : user ? 'Disabled' : 'Inactive'}
+                                        {enabled ? t("Active") : user ? t("Disabled") : t("Inactive")}
                                     </span>
                                 </div>
                                 <div className="tools">
                                     {canEdit && (
                                         <>
                                             <button
-                                                aria-label={'Edit ' + name}
+                                                aria-label={t("Edit") + ' ' + name}
                                                 onClick={() =>
                                                     edit({
                                                         kind: user ? 'Edit access' : 'Edit ' + noun,
@@ -543,7 +528,7 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                                             {(user || !enabled) && (
                                                 <button
                                                     className="danger"
-                                                    aria-label={(user ? 'Disable ' : 'Delete ') + name}
+                                                    aria-label={(user ? t("Disable") + ' ' : t("Delete") + ' ') + name}
                                                     onClick={() =>
                                                         edit({
                                                             kind: user
@@ -564,18 +549,18 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                     })
                 )}
                 <footer>
-                    {data?.total ?? 0} total{' '}
+                    {data?.total ?? 0} {t("total")}{' '}
                     <div>
                         <button
-                            aria-label="Previous"
+                            aria-label={t("Previous")}
                             disabled={page === 1}
                             onClick={() => setPage(page - 1)}
                         >
                             <ChevronLeft />
                         </button>
-                        Page {page}{' '}
+                        {t("Page")} {page}{' '}
                         <button
-                            aria-label="Next"
+                            aria-label={t("Next")}
                             disabled={!data || page * 8 >= data.total}
                             onClick={() => setPage(page + 1)}
                         >
@@ -585,10 +570,10 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                 </footer>
             </section>
             {editor && (
-                <Dialog title={editor.kind} close={() => edit(undefined)}>
+                <Dialog title={t(editor.kind)} close={() => edit(undefined)}>
                     {row && /^(Disable|Delete)/.test(editor.kind) ? (
                         <Form
-                            label={editor.kind}
+                            label={t(editor.kind)}
                             done={done}
                             submit={() =>
                                 api(
@@ -598,9 +583,9 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                             }
                         >
                             <p>
-                                Confirm this action for{' '}
+                                {t("Confirm this action for")}{' '}
                                 <strong>{'username' in row ? row.username : row.name}</strong>.{' '}
-                                {people ? 'All sessions will end immediately.' : 'This cannot be undone.'}
+                                {people ? t("All sessions will end immediately.") : t("This cannot be undone.")}
                             </p>
                         </Form>
                     ) : people ? (
@@ -619,6 +604,7 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
 }
 
 function App() {
+    useLocale()
     const [me, setMe] = useState<Account | null>()
     const [tab, select] = useState('')
     const [error, fail] = useState('')
@@ -639,7 +625,7 @@ function App() {
     useEffect(() => {
         if (tab) document.getElementById('workspace-title')?.focus()
     }, [tab])
-    if (me === undefined) return <p className="empty">Opening FactoryMind…</p>
+    if (me === undefined) return <p className="empty">{t("Opening FactoryMind…")}</p>
     if (!me) return <Login open={refresh} />
     const admin = me.access.some((a) => a.role === 'Admin')
     const active = tab || (admin ? 'Accounts' : 'My profile')
@@ -664,10 +650,10 @@ function App() {
     ]
     return (
         <div className="shell">
-            <a className="skip-link" href="#workspace">Skip to content</a>
+            <a className="skip-link" href="#workspace">{t("Skip to content")}</a>
             <aside>
                 <Brand />
-                <nav aria-label="Workspace">
+                <nav aria-label={t("Workspace")}>
                     {links.map(({ name, Icon }) => (
                         <button
                             key={name}
@@ -675,27 +661,28 @@ function App() {
                             onClick={() => select(name)}
                         >
                             <Icon />
-                            {name}
+                            {t(name)}
                         </button>
                     ))}
                 </nav>
                 <button className="logout" onClick={() => logout().catch((e) => fail(e.message))}>
                     <LogOut />
-                    Sign out
+                    {t("Sign out")}
                 </button>
             </aside>
             <main id="workspace" tabIndex={-1}>
                 <header>
                     <div>
-                        <small>{admin ? 'ADMINISTRATION' : 'WORKSPACE'}</small>
-                        <h1 id="workspace-title" tabIndex={-1}>{active}</h1>
+                        <small>{admin ? t("ADMINISTRATION") : t("WORKSPACE")}</small>
+                        <h1 id="workspace-title" tabIndex={-1}>{t(active)}</h1>
                     </div>
                     <button className="person" onClick={() => select('My profile')}>
                         <b className="avatar">{initials(me.displayName || me.username)}</b>
                         {me.displayName || me.username}
                     </button>
+                    <Language />
                 </header>
-                {error && <p role="alert">{error}</p>}
+                {error && <p role="alert">{t(error)}</p>}
                 {active === 'Dashboard' ? <Dashboard managed={managed} />
                 : active === 'Notifications' || active === 'Audit history' ?
                     <Activity key={active} audit={active === 'Audit history'} />
@@ -721,5 +708,11 @@ function App() {
             </main>
         </div>
     )
+}
+for (const event of ['invalid', 'input', 'change']) {
+    document.addEventListener(event, ({ target }) => {
+        if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement)
+            validate(target)
+    }, true)
 }
 createRoot(document.getElementById('root')!).render(<App />)

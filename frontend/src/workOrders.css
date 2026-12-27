@@ -14,11 +14,11 @@
 .orders textarea {
     width: 100%;
     resize: vertical;
-    border: 1px solid #cbd7da;
+    border: 1px solid var(--line);
     font: inherit;
     font-weight: 400;
     color: inherit;
-    border-radius: 9px;
+    border-radius: var(--corner);
     padding: 10px 12px;
 }
 .orders form, .orders label, .orders .toolbar > * {
@@ -27,8 +27,8 @@
 }
 .order-source {
     padding: 14px;
-    border-radius: 10px;
-    background: #ecf6f2;
+    border-radius: var(--corner);
+    background: var(--wash);
 }
 .order-hint {
     margin-bottom: 18px;
@@ -52,12 +52,12 @@
     justify-self: start;
 }
 .badge.APPROVED, .badge.LINKED_TO_WORK_ORDER {
-    color: #23558b;
-    background: #e5f0fc;
+    color: var(--ink);
+    background: var(--wash);
 }
 .badge.ASSIGNED {
-    color: #075948;
-    background: #d9f5e8;
+    color: var(--ok);
+    background: var(--ok-bg);
 }
 @media (max-width: 1150px) {
     .incident-filters, .order-row {
@@ -90,11 +90,11 @@
 }
 
 .execution { display: grid; gap: .8rem; padding: 1.2rem; overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr); }
-.execution progress { width: 100%; accent-color: #08796d; }
+.execution progress { width: 100%; accent-color: var(--ok); }
 .execution p, .execution h2, .execution h3 { margin: 0; white-space: pre-wrap; }
 .execution button[aria-pressed] { justify-content: start; white-space: normal; text-align: left; opacity: 1; }
-.execution button[aria-pressed=true] { color: #096352; background: #e1f6ee; }
+.execution button[aria-pressed=true] { color: var(--ok); background: var(--ok-bg); }
 .work-tools { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
 .work-tools:empty { display: none; }
 .orders .IN_REVIEW, .orders .ON_HOLD { background: #fff2d4; color: #804600; }
-.orders .COMPLETED, .orders .CLOSED { background: #daf6eb; color: #095942; }
+.orders .COMPLETED, .orders .CLOSED { background: var(--ok-bg); color: var(--ok); }
