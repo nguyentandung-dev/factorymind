@@ -1,12 +1,12 @@
-.incident-ai { background: #f3f8f7; border: 1px solid #d2e4df; border-radius: 14px; padding: 16px; margin: 18px 0; min-width: 0; overflow-wrap: anywhere; }
+.incident-ai { background: var(--paper); border: 1px solid var(--line); border-radius: var(--corner); padding: 16px; margin: 18px 0; min-width: 0; overflow-wrap: anywhere; }
 .assist-label, .assist-actions, .incident-ai .assist-confirm { display: flex; align-items: center; gap: 9px; }
-.assist-label { font-weight: 700; color: #075e51; }
+.assist-label { font-weight: 700; color: var(--ok); }
 .assist-actions { flex-wrap: wrap; }
-.incident-ai > button, .assist-actions button { border: 1px solid #bbd6ce; background: white; color: #075e51; padding: 9px 12px; }
-.incident-ai summary { cursor: pointer; color: #28594f; font-weight: 600; margin: 14px 0; }
-.incident-ai article { border-top: 1px solid #d2e4df; padding: 12px 0; }
+.incident-ai > button, .assist-actions button { border: 1px solid var(--line); background: var(--paper); color: var(--ok); padding: 9px 12px; }
+.incident-ai summary { cursor: pointer; color: var(--ok); font-weight: 600; margin: 14px 0; }
+.incident-ai article { border-top: 1px solid var(--line); padding: 12px 0; }
 .incident-ai .assist-confirm input { width: 18px; min-height: 18px; flex-shrink: 0; }
-.incident-ai dialog .incident-description { margin: 0; padding: 12px; border-left: 3px solid var(--accent); background: #f3f8f7; }
+.incident-ai dialog .incident-description { margin: 0; padding: 12px; border-left: 3px solid var(--accent); background: var(--paper); }
 .incident-ai dialog form > * { min-width: 0; }
 @media (max-width: 480px) {
     .assist-actions button { width: 100%; }

@@ -1,3 +1,5 @@
+import { fixed } from './format'
+import { t } from './locale'
 import { date } from './format'
 import { useState } from 'react'
 import { Dialog, Form } from './forms'
@@ -19,7 +21,7 @@ export const labels: Record<string, string> = {
 }
 
 function Hours({ totals }: { totals: Totals }) {
-    return <p>Labor {(totals.laborSeconds / 3600).toFixed(2)} h · Downtime {(totals.downtimeSeconds / 3600).toFixed(2)} h</p>
+    return <p>{t("Labor")} {fixed(totals.laborSeconds / 3600)} {t("h · Downtime")} {fixed(totals.downtimeSeconds / 3600)} {t("h")}</p>
 }
 
 export function ExecutionPanel({ execution: e, status, version, manage, path, refresh }: {
@@ -34,7 +36,7 @@ export function ExecutionPanel({ execution: e, status, version, manage, path, re
     const open = (action: string, itemId = '') => set({ action, itemId, key: crypto.randomUUID() })
     const button = (name: string) => <button disabled={name === 'submit' && missing}
         className={['submit', 'start', 'accept', 'close'].includes(name) ? 'primary' : ''}
-        onClick={() => open(name)}>{labels[name]}</button>
+        onClick={() => open(name)}>{t(labels[name])}</button>
     async function save(data: FormData) {
         const body: Record<string, unknown> = { version }
         data.forEach((value, field) => {
@@ -47,60 +49,60 @@ export function ExecutionPanel({ execution: e, status, version, manage, path, re
         await api(path + '/' + action, 'POST', body, key)
     }
     return <section className="panel execution">
-        <h2>Execution · {e.progress}%</h2>
-        <progress aria-label="Work completed" value={e.progress} max={100} />
+        <h2>{t("Execution ·")} {e.progress}%</h2>
+        <progress aria-label={t("Work completed")} value={e.progress} max={100} />
         <div className="work-tools">
             {manage && planning && button('add-check')}
             {!manage && ['ASSIGNED', 'REWORK'].includes(status) && button('start')}
             {!manage && status === 'ON_HOLD' && button('resume')}
             {active && <>{button('progress')}{button('note')}{button('hold')}</>}
         </div>
-        <h3>Checklist</h3>
-        {planning && <small>All required checks must be completed before review.</small>}
+        <h3>{t("Checklist")}</h3>
+        {planning && <small>{t("All required checks must be completed before review.")}</small>}
         {e.checklist.map(c => <button key={c.id} disabled={!active} aria-pressed={c.done}
-            onClick={() => open('check', c.id)}>{c.done ? '✓' : '○'} {c.label} · {c.required ? 'Required' : 'Optional'}</button>)}
+            onClick={() => open('check', c.id)}>{c.done ? '✓' : '○'} {c.label} · {c.required ? t("Required") : t("Optional")}</button>)}
         {!planning && <>
-            <h3>Time entries</h3>
-            {!e.intervals.length && <small>No labor or downtime recorded.</small>}
-            {e.intervals.map(t => <div className="work-tools" key={t.id}>
-                <span>{t.kind} · {date(t.start)} – {date(t.end)}</span>
-                {active && <button onClick={() => open('remove-time', t.id)}>Remove entry</button>}
+            <h3>{t("Time entries")}</h3>
+            {!e.intervals.length && <small>{t("No labor or downtime recorded.")}</small>}
+            {e.intervals.map(interval => <div className="work-tools" key={interval.id}>
+                <span>{t(interval.kind)} · {date(interval.start)} – {date(interval.end)}</span>
+                {active && <button onClick={() => open('remove-time', interval.id)}>{t("Remove entry")}</button>}
             </div>)}
             {active && <div className="work-tools">{button('labor')}{button('downtime')}</div>}
-            <strong>Confirmed on this order</strong><Hours totals={e.confirmed} />
-            {e.assetConfirmed && <><strong>Confirmed across this asset</strong><Hours totals={e.assetConfirmed} /></>}
-            {e.summary && <p>Submitted work · {e.summary}</p>}
-            {e.outcome && <><p>Outcome · {e.outcome}</p><p>Root cause · {e.rootCause}</p></>}
-            {active && missing && <small>Complete all required checks before submitting.</small>}
+            <strong>{t("Confirmed on this order")}</strong><Hours totals={e.confirmed} />
+            {e.assetConfirmed && <><strong>{t("Confirmed across this asset")}</strong><Hours totals={e.assetConfirmed} /></>}
+            {e.summary && <p>{t("Submitted work ·")} {e.summary}</p>}
+            {e.outcome && <><p>{t("Outcome ·")} {e.outcome}</p><p>{t("Root cause ·")} {e.rootCause}</p></>}
+            {active && missing && <small>{t("Complete all required checks before submitting.")}</small>}
             <div className="work-tools">
                 {active && button('submit')}
                 {manage && e.canReview && status === 'IN_REVIEW' && <>{button('reject')}{button('accept')}</>}
                 {manage && e.canReview && status === 'COMPLETED' && button('close')}
             </div>
         </>}
-        {action && <Dialog title={labels[action]} close={() => open('')}>
-            <Form label="Confirm" submit={save} done={() => { open(''); refresh() }}>
-                {action === 'start' && <p>Begin work and verify the checklist before review.</p>}
+        {action && <Dialog title={t(labels[action])} close={() => open('')}>
+            <Form label={t("Confirm")} submit={save} done={() => { open(''); refresh() }}>
+                {action === 'start' && <p>{t("Begin work and verify the checklist before review.")}</p>}
                 {action === 'add-check' && <>
-                    <label>Item<input name="label" required maxLength={160} /></label>
-                    <label><input type="checkbox" name="required" defaultChecked /> Required</label>
+                    <label>{t("Item")}<input name="label" required maxLength={160} /></label>
+                    <label><input type="checkbox" name="required" defaultChecked /> {t("Required")}</label>
                 </>}
-                {item && <p>{item.done ? 'Uncheck' : 'Complete'} {item.label}?</p>}
+                {item && <p>{item.done ? t("Uncheck") : t("Complete")} {item.label}?</p>}
                 {['hold', 'resume', 'reject', 'close', 'remove-time'].includes(action) &&
-                    <label>Reason<textarea name="reason" required maxLength={1000} /></label>}
-                {action === 'progress' && <label>Progress (%)<input name="progress" type="number" min="0" max="100"
+                    <label>{t("Reason")}<textarea name="reason" required maxLength={1000} /></label>}
+                {action === 'progress' && <label>{t("Progress (%)")}<input name="progress" type="number" min="0" max="100"
                     defaultValue={e.progress} required /></label>}
-                {action === 'note' && <label>Technician note<textarea name="note" required maxLength={2000} /></label>}
+                {action === 'note' && <label>{t("Technician note")}<textarea name="note" required maxLength={2000} /></label>}
                 {['labor', 'downtime'].includes(action) && <>
-                    <small>Enter local times in the past, up to 24 hours apart. Stored in UTC.</small>
-                    <label>Start<input type="datetime-local" name="start" required /></label>
-                    <label>End<input type="datetime-local" name="end" required /></label>
+                    <small>{t("Enter local times in the past, up to 24 hours apart. Stored in UTC.")}</small>
+                    <label>{t("Start")}<input type="datetime-local" name="start" required /></label>
+                    <label>{t("End")}<input type="datetime-local" name="end" required /></label>
                 </>}
-                {action === 'submit' && <label>Work summary<textarea name="summary" required maxLength={4000} /></label>}
+                {action === 'submit' && <label>{t("Work summary")}<textarea name="summary" required maxLength={4000} /></label>}
                 {action === 'accept' && <>
-                    <p>Acceptance confirms all labor and downtime entries.</p>
-                    <label>Confirmed outcome<textarea name="outcome" required maxLength={2000} /></label>
-                    <label>Root cause<textarea name="rootCause" required maxLength={2000} /></label>
+                    <p>{t("Acceptance confirms all labor and downtime entries.")}</p>
+                    <label>{t("Confirmed outcome")}<textarea name="outcome" required maxLength={2000} /></label>
+                    <label>{t("Root cause")}<textarea name="rootCause" required maxLength={2000} /></label>
                 </>}
             </Form>
         </Dialog>}

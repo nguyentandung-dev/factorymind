@@ -1,12 +1,12 @@
 .library, .library fieldset, .library h2 { min-width: 0; overflow-wrap: anywhere; }
 .library-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
 .library-tools input, .library h2 { flex: 1 1 190px; min-width: 0; margin: 0; }
-.library article { background: white; border: 1px solid #dce6e4; border-radius: 14px; margin: 14px 0; padding: 0 18px 16px; }
-.library strong { background: #edf1f4; padding: 5px 10px; border-radius: 20px; font-size: .85rem; }
+.library article { background: var(--paper); border: 1px solid var(--line); border-radius: var(--corner); margin: 14px 0; padding: 0 18px 16px; }
+.library strong { background: var(--wash); padding: 5px 10px; border-radius: var(--corner); font-size: .85rem; }
 .library strong[data-state=FAILED] { background: #ffebe6; color: #992d1c; }
-.library strong[data-state=READY], .library strong[data-state=Approved] { background: #d5efe6; color: #075e51; }
-.library summary { cursor: pointer; color: #42635e; }
-.library fieldset { border: 1px solid #dce6e4; border-radius: 8px; }
+.library strong[data-state=READY], .library strong[data-state=Approved] { background: var(--ok-bg); color: var(--ok); }
+.library summary { cursor: pointer; color: var(--ink); }
+.library fieldset { border: 1px solid var(--line); border-radius: var(--corner); }
 .library fieldset label { display: flex; align-items: center; gap: 8px; }
 .library input[type=checkbox] { width: 18px; }
 .library input[type=file] { max-width: 100%; min-width: 0; }

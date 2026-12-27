@@ -4,11 +4,11 @@
 .incidents textarea {
     width: 100%;
     resize: vertical;
-    border: 1px solid #cbd7da;
+    border: 1px solid var(--line);
     font: inherit;
     font-weight: 400;
     color: inherit;
-    border-radius: 9px;
+    border-radius: var(--corner);
     padding: 10px 12px;
 }
 .incidents label, .incidents form, .incidents .toolbar > * {
@@ -58,8 +58,8 @@
     background: #fff0d1;
 }
 .badge.TRIAGED {
-    color: #075948;
-    background: #d9f5e8;
+    color: var(--ok);
+    background: var(--ok-bg);
 }
 @media (max-width: 1060px) {
     .incident-row {

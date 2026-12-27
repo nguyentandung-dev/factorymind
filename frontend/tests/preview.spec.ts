@@ -45,6 +45,9 @@ test('trusted login, two tabs, directory, scoped organization, profile and sign 
     await dialog.getByLabel('Name').fill(factory)
     await dialog.getByLabel('Code').fill('P' + suffix)
     await button('Create').click()
+    // A preserved preview can have more than one page of synthetic factories.
+    await expect(dialog).toHaveCount(0)
+    await page.getByLabel('Search', { exact: true }).fill(factory)
     await button(factory).click()
     await button('Add area').click()
     await dialog.getByLabel('Name').fill('Finishing')

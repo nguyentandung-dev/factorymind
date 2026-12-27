@@ -12,7 +12,7 @@
 }
 .stock-tools h2, .stock-tools > button:first-child { margin-right: auto; }
 .stock-tools input { flex: 1 1 200px; }
-.stock-tools [aria-pressed=true], .stock-line button { background: #d5efe6; color: #075e51; }
+.stock-tools [aria-pressed=true], .stock-line button { background: var(--ok-bg); color: var(--ok); }
 .stock-metrics, .stock-row, .stock-pair {
     display: grid;
     gap: 12px;
@@ -22,8 +22,8 @@
 .stock-metrics > div {
     border: 1px solid var(--line);
     padding: 16px;
-    border-radius: 12px;
-    background: white;
+    border-radius: var(--corner);
+    background: var(--paper);
 }
 .stock-metrics strong { font-size: 19px; font-variant-numeric: tabular-nums; }
 .stock-row {
@@ -39,7 +39,7 @@
 .stock-low, .stock-low small { color: #a33811; }
 .stock-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stock form, .stock fieldset, .stock label { min-width: 0; }
-.stock fieldset { border: 1px solid var(--line); border-radius: 10px; max-height: 190px; overflow: auto; }
+.stock fieldset { border: 1px solid var(--line); border-radius: var(--corner); max-height: 190px; overflow: auto; }
 .stock .model-check { display: flex; align-items: center; }
 .stock .model-check input { width: 17px; min-height: 24px; }
 .stock-line, .stock-costs { padding: 16px; border-bottom: 1px solid var(--line); }
