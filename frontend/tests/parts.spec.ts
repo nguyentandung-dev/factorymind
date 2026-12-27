@@ -91,7 +91,7 @@ test('stock receipt, issue, partial return and priced closure across roles', asy
     await command('Accept work', { 'Confirmed outcome': 'Passed', 'Root cause': 'Wear' })
     await expect(page.getByText('USD 47.75', { exact: true })).toBeVisible()
     await command('Close order', { Reason: 'Checked' })
-    await expect(page.getByText('Final costs')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Final costs', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: /Return parts/ })).toHaveCount(0)
     await fits()
     await button('Spare parts').click()

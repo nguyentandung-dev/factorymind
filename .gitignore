@@ -53,3 +53,9 @@ private-tasks/
 [Tt][Aa][Ss][Kk][-_ 0-9]*.*
 AGENTS.md
 CLAUDE.md
+
+# Local recovery media
+*.fmbackup
+*.partial
+*.dump
+roles.json

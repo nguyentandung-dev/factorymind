@@ -35,6 +35,7 @@ import { SpareParts } from './parts'
 import { Copilot } from './copilot'
 import { Documents } from './documents'
 import './style.css'
+import './workspace.css'
 import { Dashboard, Activity } from './reporting'
 
 type Grant = { role: string; factoryId: string | null }
@@ -470,7 +471,7 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                 {error ? (
                     <p role="alert">{error}</p>
                 ) : !data ? (
-                    <p className="empty">Loading…</p>
+                    <p role="status" className="loading">Loading…</p>
                 ) : !data.total ? (
                     <p className="empty">No matching records.</p>
                 ) : (
@@ -635,6 +636,9 @@ function App() {
         refresh()
         return () => window.removeEventListener('signed-out', clear)
     }, [])
+    useEffect(() => {
+        if (tab) document.getElementById('workspace-title')?.focus()
+    }, [tab])
     if (me === undefined) return <p className="empty">Opening FactoryMind…</p>
     if (!me) return <Login open={refresh} />
     const admin = me.access.some((a) => a.role === 'Admin')
@@ -660,9 +664,10 @@ function App() {
     ]
     return (
         <div className="shell">
+            <a className="skip-link" href="#workspace">Skip to content</a>
             <aside>
                 <Brand />
-                <nav>
+                <nav aria-label="Workspace">
                     {links.map(({ name, Icon }) => (
                         <button
                             key={name}
@@ -679,11 +684,11 @@ function App() {
                     Sign out
                 </button>
             </aside>
-            <main>
+            <main id="workspace" tabIndex={-1}>
                 <header>
                     <div>
                         <small>{admin ? 'ADMINISTRATION' : 'WORKSPACE'}</small>
-                        <h1>{active}</h1>
+                        <h1 id="workspace-title" tabIndex={-1}>{active}</h1>
                     </div>
                     <button className="person" onClick={() => select('My profile')}>
                         <b className="avatar">{initials(me.displayName || me.username)}</b>

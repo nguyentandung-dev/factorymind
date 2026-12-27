@@ -1,3 +1,4 @@
+import { date } from './format'
 import { ExecutionPanel, labels, type Execution } from './execution'
 import { OrderParts } from './parts'
 import { useState } from 'react'
@@ -25,7 +26,20 @@ type Entry = {
 }
 type Detail = { order: Order; history: Entry[]; execution: Execution }
 type Page<T> = { items: T[]; total: number }
-const date = (at: string) => new Date(at).toLocaleString()
+const nextStep: Record<string, string> = {
+    DRAFT: 'Review the scope and due date before approval.',
+    APPROVED: 'Assign a technician to begin work.',
+    ASSIGNED: 'The technician can start this order in My Work.',
+    IN_PROGRESS: 'Complete required checks and record time and parts before submitting.',
+    ON_HOLD: 'Resume work when the hold is resolved.',
+    IN_REVIEW: 'A supervisor must verify the work or request rework.',
+    REWORK: 'Review the feedback and restart the work.',
+    COMPLETED: 'Verify costs and returns before closing the order.',
+    CLOSED: 'Work is closed. Review the final costs and history below.',
+}
+const overdue = (order: Order) => !['COMPLETED', 'CLOSED'].includes(order.status) &&
+    Date.parse(order.dueAt) < Date.now()
+
 const actions: Record<string, string> = {
     CREATE: 'Draft created', APPROVE: 'Approved', ASSIGN: 'Assigned', REASSIGN: 'Reassigned',
 }
@@ -63,11 +77,13 @@ function OrderList({ root, mine }: { root: string; mine: boolean }) {
             {!mine && <button className="primary" onClick={() => add(true)}><Plus />New work order</button>}
         </div>
         {!mine && <p className="order-hint">To link a report, open a triaged incident and choose Create work order.</p>}
+        {!list.error && !list.data && <p role="status" className="loading">Loading work orders...</p>}
         {list.error && <p role="alert">{list.error}</p>}
         {list.data && <div className="panel">
             {list.data.items.map(o => <button className="order-row" key={o.id} onClick={() => open(o.id)}>
                 <span><strong>{o.title}</strong><small>{o.assetCode} · {o.assetName}</small></span>
-                <span>{o.priority}<small>Due {date(o.dueAt)}</small></span>
+                <span>{o.priority}<small className={overdue(o) ? 'late' : ''}>
+                    {overdue(o) ? 'Overdue' : 'Due'} {date(o.dueAt)}</small></span>
                 <span className={'badge ' + o.status}>{o.status}</span>
                 <span>{o.technician || 'Unassigned'}</span>
             </button>)}
@@ -149,12 +165,14 @@ export function OrderDetail({ root, id, manage, back, backLabel }: {
             <button className="link" onClick={back}><ArrowLeft />{backLabel}</button>
             <button aria-label="Refresh order" onClick={refresh}><RefreshCw /></button>
         </div>
+        {!error && !data && <p role="status" className="loading">Loading order details...</p>}
         {error && <p role="alert">{error}</p>}
         {o && <>
             <div className="panel incident-card">
                 <small>{o.code}</small>
                 <div className="toolbar"><h2>{o.title}</h2><span className={'badge ' + o.status}>{o.status}</span></div>
                 <p className="incident-description">{o.description}</p>
+                {nextStep[o.status] && <p className="next-step">{nextStep[o.status]}</p>}
                 <dl className="asset-facts">
                     <div><dt>Asset</dt><dd>{o.assetCode} · {o.assetName}</dd></div>
                     <div><dt>Priority</dt><dd>{o.priority}</dd></div>

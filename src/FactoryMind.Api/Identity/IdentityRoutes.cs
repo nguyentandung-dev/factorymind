@@ -55,7 +55,7 @@ internal static class IdentityRoutes
             if (string.IsNullOrWhiteSpace(input.Username) || string.IsNullOrEmpty(input.Password) ||
                 input.Username.Length > 256 || input.Password.Length > 256) return Results.BadRequest();
             return Issue(http, await accounts.LoginAsync(input.Username, input.Password), tokens);
-        });
+        }).RequireRateLimiting(RequestPolicy.Login).ProducesProblem(429);
 
         auth.MapPost("/refresh", async (HttpContext http, IAccounts accounts, TokenIssuer tokens) =>
         {

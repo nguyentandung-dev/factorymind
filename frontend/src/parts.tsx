@@ -1,3 +1,4 @@
+import { date, amount, quantity } from './format'
 import { useState } from 'react'
 import { ArrowLeft, PackagePlus, RefreshCw } from 'lucide-react'
 import { Dialog, Form } from './forms'
@@ -24,8 +25,6 @@ type Costs = {
     totals: { currency: string; parts: string; labor: string; total: string }[]
 }
 type Materials = { version: string; available: Available[]; movements: Movement[]; costs?: Costs }
-const date = (value: string) => new Date(value).toLocaleString()
-const amount = (value: string) => value.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1')
 
 export function SpareParts({ grants }: { grants: Grant[] }) {
     const sites = useData<{ id: string; name: string }[]>('/access/factories')
@@ -59,6 +58,7 @@ function Catalog({ root, manage }: { root: string; manage: boolean }) {
     const rate = data?.rates[0]
     const close = () => show('')
     return <>
+        {!error && !data && <p role="status" className="loading">Loading inventory...</p>}
         {(error || models.error || ledger.error) && <p role="alert">{error || models.error || ledger.error}</p>}
         <div className="stock-tools">
             {selected ? <button onClick={() => select('')}><ArrowLeft />All parts</button> : <h2>Inventory</h2>}
@@ -74,7 +74,7 @@ function Catalog({ root, manage }: { root: string; manage: boolean }) {
             <div className="stock-metrics">
                 <div><small>Catalog</small><strong>{data.parts.length} parts</strong></div>
                 <div><small>Below minimum</small><strong>{data.parts.filter(p => p.onHand < p.minimum).length} parts</strong></div>
-                <div><small>Labor per hour</small><strong>{rate ? rate.currency + ' ' + rate.hourlyRate : 'Not set'}</strong></div>
+                <div><small>Labor per hour</small><strong>{rate ? rate.currency + ' ' + quantity(rate.hourlyRate) : 'Not set'}</strong></div>
             </div>
             <div className="stock-tools">
                 <input type="search" aria-label="Find a part" placeholder="Search by code or name" value={query}
@@ -84,24 +84,25 @@ function Catalog({ root, manage }: { root: string; manage: boolean }) {
             <div className="panel">
                 {rows?.map(p => <button key={p.id} className="stock-row" onClick={() => select(p.id)}>
                     <span><strong>{p.name}</strong><small>{p.code}</small></span>
-                    <span className={p.onHand < p.minimum ? 'stock-low' : ''}>{p.onHand} {p.unit}
-                        <small>{p.onHand < p.minimum ? 'Below minimum' : 'In range'} · Min {p.minimum}</small></span>
-                    <span>{p.currency} {p.unitCost}<small>Per {p.unit}</small></span>
+                    <span className={p.onHand < p.minimum ? 'stock-low' : ''}>{quantity(p.onHand)} {p.unit}
+                        <small>{p.onHand < p.minimum ? 'Below minimum' : 'In range'} · Min {quantity(p.minimum)}</small></span>
+                    <span>{p.currency} {quantity(p.unitCost)}<small>Per {p.unit}</small></span>
                     <span>{p.modelIds.length ? p.modelIds.length + ' mapped' : 'All models'}</span>
                 </button>)}
-                {!rows?.length && <p className="empty">No parts to display.</p>}
+                {!rows?.length && <p className="empty">{query || low ? 'No matches. Clear the search or stock filter.' : manage ? 'Add a part to start tracking inventory.' : 'No parts in this factory.'}</p>}
             </div>
         </>}
         {item && <>
             <h2>{item.code} · {item.name}</h2>
             <div className="stock-metrics">
-                <div><small>On hand</small><strong>{item.onHand} {item.unit}</strong></div>
-                <div><small>Minimum</small><strong>{item.minimum} {item.unit}</strong></div>
-                <div><small>Per {item.unit}</small><strong>{item.currency} {item.unitCost}</strong></div>
+                <div><small>On hand</small><strong>{quantity(item.onHand)} {item.unit}</strong></div>
+                <div><small>Minimum</small><strong>{quantity(item.minimum)} {item.unit}</strong></div>
+                <div><small>Per {item.unit}</small><strong>{item.currency} {quantity(item.unitCost)}</strong></div>
             </div>
             <p>Compatible models · {item.modelIds.length ? item.modelIds.map(id =>
                 models.data?.find(m => m.id === id)?.name ?? id).join(', ') : 'All models'}</p>
             <h3>Movement ledger</h3>
+            {!ledger.data && !ledger.error && <p role="status">Loading movements...</p>}
             {ledger.data && <MovementList rows={ledger.data} />}
         </>}
         {(dialog === 'add' || dialog === 'edit') && <Dialog title={item ? 'Edit part' : 'New part'} close={close}>
@@ -129,7 +130,7 @@ function Catalog({ root, manage }: { root: string; manage: boolean }) {
                 submit={form => api(path + '/rates', 'POST', Object.fromEntries(form))}>
                 <Price hourly currency={rate?.currency} />
             </Form>}
-            {data?.rates.map(r => <article className="stock-line" key={r.at}><strong>{r.currency} {r.hourlyRate} / hour</strong>
+            {data?.rates.map(r => <article className="stock-line" key={r.at}><strong>{r.currency} {quantity(r.hourlyRate)} / hour</strong>
                 <small>{date(r.at)} · {r.actorId}</small></article>)}
         </Dialog>}
     </>
@@ -147,7 +148,7 @@ function MovementList({ rows, returnPart }: { rows: Movement[]; returnPart?: (ro
     return <div className="panel">
         {!rows.length && <p className="empty">No movements yet.</p>}
         {rows.map(m => <article className="stock-line" key={m.id}>
-            <strong>{m.kind} · {m.code} · {m.delta > 0 ? '+' : ''}{m.delta} {m.unit}</strong>
+            <strong>{m.kind} · {m.code} · {m.delta > 0 ? '+' : ''}{quantity(m.delta)} {m.unit}</strong>
             <p>{date(m.at)} · {m.reason}</p>
             {m.currency && <p>{m.currency} {m.unitCost} per {m.unit} · Balance {m.balance}</p>}
             {m.netCost != null && <p>Order cost · {m.currency} {amount(m.netCost)}</p>}
@@ -176,12 +177,12 @@ function Move({ path, part, orderId, version, issue, available, close, done }: {
                 orderId, issueId: issue?.id, version,
             }, key)
         }}>
-            {part && <><p>{part.code} · {part.onHand} {part.unit} on hand</p>
+            {part && <><p>{part.code} · {quantity(part.onHand)} {part.unit} on hand</p>
                 <label>Direction<select name="direction"><option value="add">Add stock</option><option value="remove">Remove stock</option></select></label></>}
             {issue && <p>{issue.code} · Up to {issue.returnable} {issue.unit} from {date(issue.at)}</p>}
             {available && <label>Part<select name="partId" required defaultValue="">
                 <option value="">Select compatible stock</option>
-                {available.map(p => <option key={p.id} value={p.id}>{p.code} · {p.name} · {p.onHand} {p.unit}</option>)}
+                {available.map(p => <option key={p.id} value={p.id}>{p.code} · {p.name} · {quantity(p.onHand)} {p.unit}</option>)}
             </select></label>}
             <label>Quantity<input name="quantity" type="number" required min="0.001" step="0.001" max={issue?.returnable ?? 999999999} /></label>
             <label>Reason<input name="reason" required maxLength={500} /></label>

@@ -1,3 +1,4 @@
+import { date } from './format'
 import { useEffect, useRef, useState } from 'react'
 import { FileText, MessageSquarePlus, Send } from 'lucide-react'
 import { Dialog, Form } from './forms'
@@ -44,7 +45,7 @@ function Chats({ root }: { root: string }) {
         {current ? <>
             <label>Conversation<select value={current.id} onChange={e => select(e.target.value)}>
                 {data.sessions.map(s => <option key={s.id} value={s.id}>
-                    {s.asset} · {new Date(s.created).toLocaleString()}
+                    {s.asset} · {date(s.created)}
                 </option>)}
             </select></label>
             <Thread key={current.id} path={path + '/' + current.id + '/messages'} />
@@ -130,6 +131,7 @@ function Thread({ path }: { path: string }) {
     }
     return <>
         <div className="chat-feed" ref={feed} role="log" aria-label="Latest 50 messages">
+            {!history.data && !history.error && <p role="status" className="loading">Loading messages...</p>}
             {history.data?.length === 0 && <p>Ask a specific question using terms from the document.</p>}
             {history.data?.map(m => <article key={m.id}>
                 <p className="chat-question">{m.question}</p>

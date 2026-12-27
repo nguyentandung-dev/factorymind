@@ -68,7 +68,7 @@ internal static class IncidentRoutes
             var photo = await incidents.Upload(Scope(context.User, factoryId), id, request.ContentType,
                 request.Body, context.RequestAborted);
             return Results.Json(new { id = photo }, statusCode: 201);
-        });
+        }).RequireRateLimiting(RequestPolicy.Upload).ProducesProblem(429);
         group.MapGet("/{id:guid}/photos/{photoId:guid}", async (Guid factoryId, Guid id, Guid photoId,
             HttpContext context, IIncidents incidents) =>
         {

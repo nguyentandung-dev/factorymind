@@ -23,12 +23,13 @@ internal static class DocumentRoutes
         group.MapPost("", async (ClaimsPrincipal user, Guid factoryId, Guid? documentId, string title,
             [Microsoft.AspNetCore.Mvc.FromQuery] Guid[] models, HttpRequest request, IDocuments docs, CancellationToken token) =>
         {
+            if (request.Headers.ContainsKey("Content-Disposition")) return Results.BadRequest();
             if (!string.Equals(request.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
                 return Results.StatusCode(415);
             if (request.ContentLength > 10 * 1024 * 1024) return Results.StatusCode(413);
             var id = await docs.Upload(Scope(user, factoryId), documentId, title, models, request.Body, token);
             return Results.Json(new { id }, statusCode: 201);
-        });
+        }).RequireRateLimiting(RequestPolicy.Upload).ProducesProblem(429);
         group.MapPost("/{id:guid}/{action}", async (ClaimsPrincipal user, Guid factoryId, Guid id,
             string action, IDocuments docs) =>
         {

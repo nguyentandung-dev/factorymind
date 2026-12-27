@@ -22,6 +22,7 @@ async function authenticate(action: 'refresh' | 'login', credentials?: object) {
     })
     if (!response.ok) {
         if (action === 'refresh') reset()
+        if (response.status === 429) throw new Error('Too many requests. Wait a moment and try again.')
         throw new Error(
             response.status === 401
                 ? 'Check your username and password or try again later.'
@@ -85,7 +86,9 @@ async function request(path: string, method: string, data?: unknown, requestKey?
             404: 'This item is no longer available.',
             413: 'Choose a PDF up to 10 MiB.',
             415: 'Choose a PDF file.',
-            429: 'Copilot request exceeds the configured budget.',
+            429: response.headers.has('Retry-After')
+                ? 'Too many requests. Wait a moment and try again.'
+                : 'Copilot request exceeds the configured budget.',
             503: 'Service temporarily unavailable. Please try again.',
             422: 'No extractable text. Scanned PDFs are unsupported.',
             409: 'Check for a duplicate, inactive parent or linked records.',

@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { quantity } from './format'
+import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { useData } from './useData'
 import { api } from './session'
@@ -36,7 +37,7 @@ export function Dashboard({ managed }: { managed: string[] }) {
             <label>Through (UTC)<input type="date" value={to} min={from} onChange={e => end(e.target.value)} /></label>
         </div>
         {!valid ? <p role="alert">Choose a valid date range.</p> : error ? <p role="alert">{error}</p> : !data ?
-            <p>Loading metrics…</p> : <>
+            <p className="loading" role="status">Loading metrics…</p> : <>
             <div className="metrics">
                 {[
                     ['Incidents', data.incidents, 'Reported in range'],
@@ -52,7 +53,7 @@ export function Dashboard({ managed }: { managed: string[] }) {
             <article className="panel">
                 Maintenance cost
                 {data.costs ? Object.entries(data.costs).map(([currency, amount]) =>
-                    <strong key={currency}>{currency} {amount.toLocaleString(undefined, { maximumFractionDigits: 7 })}</strong>
+                    <strong key={currency}>{currency} {quantity(amount)}</strong>
                 ) : <strong>N/A</strong>}
                 <small>Recorded labor and net parts on orders accepted in range. Returns can change totals until closure.</small>
             </article>
@@ -116,8 +117,8 @@ export function Activity({ audit }: { audit: boolean }) {
             <button onClick={() => apply(query)}><RefreshCw /> Refresh</button>
         </div>}
         {(error || failure) && <p role="alert">{error || failure}</p>}
-        {!data && !error && <p>Loading…</p>}
-        {data?.length === 0 && <p>{audit ? 'No matching events.' : 'No notifications here.'}</p>}
+        {!data && !error && <p className="loading" role="status">Loading…</p>}
+        {data?.length === 0 && <p className="empty" role="status">{audit ? 'No matching events.' : 'No notifications here.'}</p>}
         {data?.map(item => <article className="panel activityItem" key={item.id} data-unread={!audit && !item.read}>
             <div>
                 <b>{audit ? item.entity + ' · ' + item.action : item.kind}</b>

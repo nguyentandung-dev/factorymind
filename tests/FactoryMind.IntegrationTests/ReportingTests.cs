@@ -54,7 +54,13 @@ public partial class AdministrationTests
                 DROP FUNCTION reject_delivery();
                 """);
         }
-        await delivery.Deliver(default);
+        // Independent worker scopes can observe the same committed facts after a failure.
+        async Task Sweep()
+        {
+            await using var worker = fixture.Host.Services.CreateAsyncScope();
+            await worker.ServiceProvider.GetRequiredService<NotificationDelivery>().Deliver(default);
+        }
+        await Task.WhenAll(Sweep(), Sweep(), Sweep());
         async Task<Alert[]> Notices() => (await tech.GetFromJsonAsync<Alert[]>(Inbox))!.Where(a => a.EntityId == id).ToArray();
         var alerts = await Notices();
         var assignment = Assert.Single(alerts, a => a.Kind == "Work assigned");

@@ -1,3 +1,4 @@
+import { date } from './format'
 import { useState } from 'react'
 import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Download, Plus, RefreshCw, Search } from 'lucide-react'
 import { api, downloadPhoto } from './session'
@@ -23,7 +24,6 @@ type Detail = {
         workOrderId?: string; workOrderCode?: string }[]
 }
 type Roles = { operator: boolean; supervisor: boolean }
-const date = (value: string) => new Date(value).toLocaleString()
 const instant = (data: FormData, key: string) => new Date(String(data.get(key))).toISOString()
 function localTime() {
     const now = new Date()
@@ -86,6 +86,7 @@ function Queue({ root, actor, operator, supervisor }: Roles & { root: string; ac
             <button aria-label="Refresh incidents" onClick={refresh}><RefreshCw /></button>
             {!id && operator && <button className="primary" onClick={() => add(true)}><Plus />Report incident</button>}
         </div>
+        {!error && !(id ? detail.data : list.data) && <p role="status" className="loading">Loading incidents...</p>}
         {error && <p role="alert">{error}</p>}
         {id ? detail.data && <IncidentDetail item={detail.data} root={root} showOrder={showOrder} path={path + '/' + id} refresh={refresh}
             operator={operator && actor === detail.data.report.reporterId} supervisor={supervisor} /> : <>

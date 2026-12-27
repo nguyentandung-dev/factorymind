@@ -1,3 +1,4 @@
+import { date } from './format'
 import { useState } from 'react'
 import { Dialog, Form } from './forms'
 import { api } from './session'
@@ -47,7 +48,7 @@ export function ExecutionPanel({ execution: e, status, version, manage, path, re
     }
     return <section className="panel execution">
         <h2>Execution · {e.progress}%</h2>
-        <progress value={e.progress} max={100} />
+        <progress aria-label="Work completed" value={e.progress} max={100} />
         <div className="work-tools">
             {manage && planning && button('add-check')}
             {!manage && ['ASSIGNED', 'REWORK'].includes(status) && button('start')}
@@ -60,8 +61,9 @@ export function ExecutionPanel({ execution: e, status, version, manage, path, re
             onClick={() => open('check', c.id)}>{c.done ? '✓' : '○'} {c.label} · {c.required ? 'Required' : 'Optional'}</button>)}
         {!planning && <>
             <h3>Time entries</h3>
+            {!e.intervals.length && <small>No labor or downtime recorded.</small>}
             {e.intervals.map(t => <div className="work-tools" key={t.id}>
-                <span>{t.kind} · {new Date(t.start).toLocaleString()} – {new Date(t.end).toLocaleString()}</span>
+                <span>{t.kind} · {date(t.start)} – {date(t.end)}</span>
                 {active && <button onClick={() => open('remove-time', t.id)}>Remove entry</button>}
             </div>)}
             {active && <div className="work-tools">{button('labor')}{button('downtime')}</div>}

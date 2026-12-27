@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using FactoryMind.Application.Administration;
 using FactoryMind.Infrastructure.Persistence;
-using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -19,10 +19,16 @@ public partial class AdministrationTests(IdentityFixture fixture) : IClassFixtur
     private sealed record Created(Guid Id);
     private sealed record Session(string AccessToken);
 
+    // Each scenario models a separate site behind one address. Share its limit across all actors.
+    private readonly IPAddress siteAddress = new(Guid.NewGuid().ToByteArray());
+
     private async Task<HttpClient> Client(string username = "Admin")
     {
-        var client = fixture.Host.CreateClient(new WebApplicationFactoryClientOptions
-            { BaseAddress = new Uri("https://localhost") });
+        var cookies = new CookieContainerHandler
+        {
+            InnerHandler = fixture.Host.Server.CreateHandler(http => http.Connection.RemoteIpAddress = siteAddress)
+        };
+        var client = new HttpClient(cookies) { BaseAddress = new Uri("https://localhost") };
         client.DefaultRequestHeaders.Add("X-FactoryMind-Request", "1");
         var login = await client.PostAsJsonAsync(Login, new { username, fixture.Password });
         login.EnsureSuccessStatusCode();
