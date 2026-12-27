@@ -19,14 +19,14 @@ dotnet src/FactoryMind.Api/bin/Release/net10.0/FactoryMind.Api.dll --urls https:
 
 Open [the local console](https://localhost:17443). Serve only the built dist directory. Static serving is opt-in and Development-only. The frontend uses the same origin for all API calls. Each tab holds its bearer token in memory. A Web Lock serializes login, refresh and logout across tabs. The cookie is supplied by the browser when each request starts. BroadcastChannel sends session-change notices without credentials. Use a modern browser that supports both APIs.
 
-For the browser test, use a fresh synthetic database only. It creates an account, factory, area and line, changes the grant, edits a profile and disables the new account. In a second PowerShell session at the repository root, set the temporary password through a masked prompt.
+For the browser tests, use a fresh synthetic database only. In a separate terminal with the same database connection, run `dotnet src/FactoryMind.Worker/bin/Release/net10.0/FactoryMind.Worker.dll` for scheduled maintenance. It creates an account, factory, area and line, changes the grant, edits a profile and disables the new account. In a second PowerShell session at the repository root, set the temporary password through a masked prompt.
 
 ```powershell
 $env:FM_PREVIEW_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Synthetic preview password' -AsSecureString)).Password
 try { npm --prefix frontend run test:preview } finally { Remove-Item Env:FM_PREVIEW_PASSWORD }
 ```
 
-Stop the preview process with Ctrl+C and remove only its disposable database. The existing HTTP Compose stack is independent.
+Stop the Worker and preview processes with Ctrl+C and remove only its disposable database. The existing HTTP Compose stack is independent.
 
 ## Access model
 

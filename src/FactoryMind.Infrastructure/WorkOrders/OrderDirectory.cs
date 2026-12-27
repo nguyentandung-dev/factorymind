@@ -42,7 +42,7 @@ internal sealed partial class OrderDirectory(FactoryMindDbContext db, IAssets as
 
     private static OrderInfo Info(WorkOrder o) => new(o.Id, o.Code, o.FactoryId, o.AssetId, o.AssetCode, o.AssetName,
         o.IncidentId, o.IncidentCode, o.Title, o.Description, o.Priority, o.DueAt, o.Status.ToString(),
-        o.TechnicianId, o.Technician, o.Version, o.CreatedAt);
+        o.TechnicianId, o.Technician, o.Version, o.CreatedAt, Source(o));
 
     public async Task<Page<OrderInfo>> List(OrderScope scope, bool mine, int page, int size)
     {

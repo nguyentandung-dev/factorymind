@@ -15,7 +15,8 @@ public sealed record AssignOrder(Guid Version, Guid TechnicianId, string? Reason
 public sealed record Technician(Guid Id, string Username);
 public sealed record OrderInfo(Guid Id, string Code, Guid FactoryId, Guid AssetId, string AssetCode, string AssetName,
     Guid? IncidentId, string? IncidentCode, string Title, string Description, string Priority, DateTimeOffset DueAt,
-    string Status, Guid? TechnicianId, string? Technician, Guid Version, DateTimeOffset CreatedAt);
+    string Status, Guid? TechnicianId, string? Technician, Guid Version, DateTimeOffset CreatedAt,
+    ScheduledSource? Schedule = null);
 public sealed record OrderEvent(string Action, Guid ActorId, string Actor, DateTimeOffset At, string? From,
     string To, Guid? PreviousId, string? Previous, Guid? TechnicianId, string? Technician, string? Reason);
 public sealed record OrderDetails(OrderInfo Order, OrderEvent[] History, ExecutionInfo Execution);

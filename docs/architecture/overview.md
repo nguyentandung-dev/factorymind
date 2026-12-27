@@ -18,7 +18,7 @@ Domain owns business rules, entities and value objects. Application coordinates 
 
 1. Both hosts call `AddApplication()` and `AddInfrastructure(builder.Configuration)` before building. Application registers the stateless `SystemInfoService` as a singleton. Infrastructure registers a scoped `FactoryMindDbContext` using Npgsql.
 2. For `GET /api/v1/system/info`, ASP.NET Core injects the service into the route handler. The service returns a public name. The API serializes it as `{"name":"FactoryMind"}`. No configuration or host metadata enters the response.
-3. The separate `/health` route uses ASP.NET Core health checks. The Worker waits for cancellation until jobs are introduced.
+3. The separate `/health` route uses ASP.NET Core health checks. The Worker polls [preventive maintenance plans](preventive-maintenance.md) for due dates.
 
 ## Persistence
 

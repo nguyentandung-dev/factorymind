@@ -55,7 +55,7 @@ export function ExecutionPanel({ execution: e, status, version, manage, path, re
             {active && <>{button('progress')}{button('note')}{button('hold')}</>}
         </div>
         <h3>Checklist</h3>
-        {planning && <small>Two required checks are added when work starts.</small>}
+        {planning && <small>All required checks must be completed before review.</small>}
         {e.checklist.map(c => <button key={c.id} disabled={!active} aria-pressed={c.done}
             onClick={() => open('check', c.id)}>{c.done ? '✓' : '○'} {c.label} · {c.required ? 'Required' : 'Optional'}</button>)}
         {!planning && <>

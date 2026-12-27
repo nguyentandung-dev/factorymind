@@ -23,6 +23,7 @@ dotnet tool restore
 export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
 container=$(docker run -d --rm -e POSTGRES_PASSWORD -e POSTGRES_DB=factorymind_test -p 127.0.0.1::5432 postgres:16)
 cleanup() {
+  if [[ -n "${worker:-}" ]]; then kill "$worker" || true; fi
   if [[ -n "${api:-}" ]]; then kill "$api"; fi
   docker stop "$container" >/dev/null
 }
@@ -44,6 +45,8 @@ printf 'PreviewAdmin\nAdmin\n\n%s\n' "$FM_PREVIEW_PASSWORD" | dotnet "$dll" prov
 ASPNETCORE_ENVIRONMENT=Development PreviewRoot="$PWD/frontend/dist" \
   dotnet "$dll" --urls https://localhost:17443 > /dev/null &
 api=$!
+env -u Jwt__SigningKey -u FM_PREVIEW_PASSWORD dotnet src/FactoryMind.Worker/bin/Release/net10.0/FactoryMind.Worker.dll > /dev/null &
+worker=$!
 timeout 45 bash -c 'until curl -fsS https://localhost:17443/ready >/dev/null 2>&1; do sleep 1; done'
 unset Jwt__SigningKey ConnectionStrings__FactoryMind
 npm --prefix frontend run test:preview

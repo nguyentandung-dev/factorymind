@@ -4,6 +4,7 @@ import {
     Boxes,
     ClipboardList,
     ClipboardCheck,
+    CalendarDays,
     Wrench,
     Building2,
     ChevronLeft,
@@ -25,6 +26,7 @@ import { Dialog, Form } from './forms'
 import { Assets } from './assets'
 import { Incidents } from './incidents'
 import { WorkOrders } from './workOrders'
+import { Maintenance } from './maintenance'
 import './style.css'
 
 type Grant = { role: string; factoryId: string | null }
@@ -637,6 +639,7 @@ function App() {
         ...(me.access.some(g => g.factoryId) ? [{ name: 'Assets', Icon: Boxes }] : []),
         ...(incidentGrants.length ? [{ name: 'Incidents', Icon: ClipboardList }] : []),
         ...(supervisor ? [{ name: 'Work orders', Icon: ClipboardCheck }] : []),
+        ...(supervisor ? [{ name: 'Maintenance', Icon: CalendarDays }] : []),
         ...(technician ? [{ name: 'My Work', Icon: Wrench }] : []),
         { name: 'Organization', Icon: Building2 },
         { name: 'My profile', Icon: UserRound },
@@ -674,7 +677,9 @@ function App() {
                     </button>
                 </header>
                 {error && <p role="alert">{error}</p>}
-                {active === 'Work orders' || active === 'My Work' ? (
+                {active === 'Maintenance' ? (
+                    <Maintenance grants={me.access} />
+                ) : active === 'Work orders' || active === 'My Work' ? (
                     <WorkOrders key={active} grants={me.access} mine={active === 'My Work'} />
                 ) : active === 'Incidents' ? (
                     <Incidents grants={incidentGrants} actor={me.id} />

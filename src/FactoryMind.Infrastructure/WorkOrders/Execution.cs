@@ -117,7 +117,7 @@ internal sealed partial class OrderDirectory
                 detail = label;
                 break;
             case "start":
-                if (from == ASSIGNED)
+                if (from == ASSIGNED && Source(order) == null)
                     foreach (var text in StandardChecks)
                         db.Add(new WorkCheck { WorkOrderId = id, Label = text, Required = true });
                 break;
