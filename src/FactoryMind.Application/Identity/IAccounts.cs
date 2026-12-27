@@ -10,6 +10,8 @@ public static class Permissions
         {
             ["reports.read"] = "Manager",
             ["incidents.triage"] = "Supervisor",
+            ["workorders.create"] = "Supervisor",
+            ["workorders.approve"] = "Supervisor",
             ["workorders.assign"] = "Supervisor",
             ["workorders.accept"] = "Supervisor",
             ["workorders.execute-assigned"] = "Technician",

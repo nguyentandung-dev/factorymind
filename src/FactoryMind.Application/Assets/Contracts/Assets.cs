@@ -32,4 +32,5 @@ public interface IAssets
     Task<Guid> Save(AssetScope scope, Guid? id, AssetInput input);
     Task Change(AssetScope scope, Guid id, ChangeStatus input);
     Task<AssetEvent[]> History(AssetScope scope, Guid id);
+    Task RecordMaintenance(AssetScope scope, Guid id, string reference);
 }

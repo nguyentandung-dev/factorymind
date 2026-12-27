@@ -54,13 +54,16 @@ export function logout() {
     })
 }
 
-async function request(path: string, method: string, data?: unknown) {
+async function request(path: string, method: string, data?: unknown, requestKey?: string) {
     const start = epoch
     const send = () =>
         fetch(root + path, {
             method,
             cache: 'no-store',
-            headers: { Authorization: 'Bearer ' + access, 'Content-Type': data instanceof Blob ? data.type : 'application/json' },
+            headers: {
+                Authorization: 'Bearer ' + access, 'Content-Type': data instanceof Blob ? data.type : 'application/json',
+                ...(requestKey ? { 'Idempotency-Key': requestKey } : {}),
+            },
             body: data instanceof Blob ? data : JSON.stringify(data),
         })
     const previous = access
@@ -86,8 +89,8 @@ async function request(path: string, method: string, data?: unknown) {
     return response
 }
 
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
-    const response = await request(path, method, data)
+export async function api<T>(path: string, method = 'GET', data?: unknown, requestKey?: string): Promise<T> {
+    const response = await request(path, method, data, requestKey)
     return response.status === 204 ? (undefined as T) : response.json()
 }
 

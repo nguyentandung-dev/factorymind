@@ -32,6 +32,8 @@ internal sealed class Incident
 
 internal sealed class IncidentHistory
 {
+    public Guid? WorkOrderId { get; init; }
+    public string? WorkOrderCode { get; init; }
     public long Id { get; init; }
     public Guid IncidentId { get; init; }
     public Guid ActorId { get; init; }

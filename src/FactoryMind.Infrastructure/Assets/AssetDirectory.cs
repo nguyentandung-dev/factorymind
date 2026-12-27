@@ -212,6 +212,14 @@ internal sealed class AssetDirectory(FactoryMindDbContext db) : IAssets
         await Commit(asset);
     }
 
+    public async Task RecordMaintenance(AssetScope scope, Guid id, string reference)
+    {
+        await Authorize(scope, Action.Read);
+        var asset = await Visible(scope).Include(a => a.Line.Area).SingleOrDefaultAsync(a => a.Id == id)
+            ?? throw new KeyNotFoundException();
+        await Record(scope, asset, asset.Status, reference, asset.Line, asset.Line);
+    }
+
     public async Task<AssetEvent[]> History(AssetScope scope, Guid id)
     {
         await Authorize(scope, Action.Read);

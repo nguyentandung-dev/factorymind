@@ -11,7 +11,7 @@ using static FactoryMind.Domain.Incidents.IncidentStatus;
 
 namespace FactoryMind.Infrastructure.Incidents;
 
-internal sealed class IncidentDirectory(FactoryMindDbContext db, IAssets assets) : IIncidents
+internal sealed class IncidentDirectory(FactoryMindDbContext db, IAssets assets) : IIncidents, IIncidentLinks
 {
     private sealed record Access(bool Report, bool Supervise, string Username);
 
@@ -57,10 +57,38 @@ internal sealed class IncidentDirectory(FactoryMindDbContext db, IAssets assets)
         i.Location, i.Description, i.DetectedAt, i.ProductionStopped, i.ReporterId, i.Reporter,
         i.ReportedAt, i.Status.ToString(), i.Priority);
 
-    public async Task<Page<IncidentSummary>> List(IncidentScope scope, string? q, string? status, int page, int size)
+    public async Task<ReportedAsset[]> ReportedAssets(IncidentScope scope)
     {
-        var query = Visible(scope, await Authorize(scope)).AsNoTracking();
+        var visible = Visible(scope, await Authorize(scope));
+        var assets = await visible.GroupBy(i => i.AssetId)
+            .Select(g => g.OrderByDescending(i => i.ReportedAt).ThenBy(i => i.Id)
+                .Select(i => new ReportedAsset(i.AssetId, i.AssetCode, i.AssetName)).First()).ToArrayAsync();
+        return assets.OrderBy(a => a.Code).ThenBy(a => a.Id).ToArray();
+    }
+
+    public async Task<IncidentPage> List(IncidentScope scope, IncidentSearch search)
+    {
+        var (q, status, assetId, priority, from, to, asOf, page, size) = search;
+        var cutoff = asOf?.ToUniversalTime() ?? DateTimeOffset.UtcNow;
+        var query = Visible(scope, await Authorize(scope)).AsNoTracking().Where(i => i.ReportedAt <= cutoff);
         if (page is < 1 or > 1000000 || size is < 1 or > 100 || q?.Length > 160) throw new ValidationException();
+        if (from > to || to == DateOnly.MaxValue) throw new ValidationException();
+        if (from.HasValue)
+        {
+            var start = from.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(i => i.DetectedAt >= start);
+        }
+        if (to.HasValue)
+        {
+            var end = to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            query = query.Where(i => i.DetectedAt < end);
+        }
+        if (assetId.HasValue) query = query.Where(i => i.AssetId == assetId);
+        if (priority != null)
+        {
+            if (priority is not ("Low" or "Medium" or "High" or "Critical" or "Unrated")) throw new ValidationException();
+            query = priority == "Unrated" ? query.Where(i => i.Priority == null) : query.Where(i => i.Priority == priority);
+        }
         if (status != null)
         {
             if (!Enum.TryParse<IncidentStatus>(status, out var state) || !Enum.IsDefined(state) || state.ToString() != status)
@@ -71,11 +99,14 @@ internal sealed class IncidentDirectory(FactoryMindDbContext db, IAssets assets)
         {
             var term = Text(q, 160).ToUpperInvariant();
             query = query.Where(i => i.Code.Contains(term) || i.AssetCode.Contains(term) ||
-                i.AssetName.ToUpper().Contains(term) || i.Description.ToUpper().Contains(term));
+                i.AssetName.ToUpper().Contains(term) || i.Description.ToUpper().Contains(term) ||
+                i.Location.ToUpper().Contains(term) || i.Reporter.ToUpper().Contains(term) ||
+                db.Set<IncidentHistory>().Any(h => h.IncidentId == i.Id && h.WorkOrderCode != null &&
+                    h.WorkOrderCode.Contains(term)));
         }
         var rows = await query.OrderByDescending(i => i.ReportedAt).ThenBy(i => i.Id)
             .Skip((page - 1) * size).Take(size).ToArrayAsync();
-        return new(rows.Select(Summary).ToArray(), await query.CountAsync());
+        return new(rows.Select(Summary).ToArray(), await query.CountAsync(), cutoff);
     }
 
     public async Task<IncidentDetails> Get(IncidentScope scope, Guid id)
@@ -85,10 +116,58 @@ internal sealed class IncidentDirectory(FactoryMindDbContext db, IAssets assets)
         var photos = await db.Set<IncidentPhoto>().Where(p => p.IncidentId == id).OrderBy(p => p.Id)
             .Select(p => p.Id).ToArrayAsync();
         var events = await db.Set<IncidentHistory>().Where(h => h.IncidentId == id).OrderByDescending(h => h.Id)
-            .Select(h => new IncidentEvent(h.ActorId, h.Actor, h.At, h.Action, h.From, h.To, h.Reason)).ToArrayAsync();
+            .Select(h => new IncidentEvent(h.ActorId, h.Actor, h.At, h.Action, h.From, h.To, h.Reason,
+                h.WorkOrderId, h.WorkOrderCode)).ToArrayAsync();
         var original = item.OriginalId == null ? null : await Visible(scope, access)
             .Where(i => i.Id == item.OriginalId).Select(i => i.Code).SingleOrDefaultAsync();
         return new(Summary(item), item.Version, item.Category, item.Notes, item.SlaTarget, original, photos, events);
+    }
+
+    public async Task<string> Link(IncidentScope scope, Guid id, Guid assetId, Guid orderId, string orderCode)
+    {
+        var access = await Authorize(scope);
+        if (!access.Supervise) throw new AccessDeniedException();
+        var item = await db.Set<Incident>().FromSqlInterpolated($"""
+            SELECT * FROM "Incident" WHERE "Id" = {id} AND "FactoryId" = {scope.Factory}
+                AND "AssetId" = {assetId} FOR UPDATE
+            """).SingleOrDefaultAsync() ?? throw new KeyNotFoundException();
+        if (item.Status is not (TRIAGED or LINKED_TO_WORK_ORDER)) throw new ConflictException();
+        db.Add(new IncidentHistory
+        {
+            IncidentId = id, ActorId = scope.Actor, Actor = access.Username, Action = "LINK",
+            From = item.Status.ToString(), To = LINKED_TO_WORK_ORDER.ToString(),
+            Reason = "Corrective work order created", WorkOrderId = orderId, WorkOrderCode = orderCode
+        });
+        item.Status = LINKED_TO_WORK_ORDER;
+        item.Version = Guid.NewGuid();
+        return item.Code;
+    }
+
+    public async Task Finish(IncidentScope scope, Guid id, Guid orderId, string orderCode, bool closing,
+        Func<Task<bool>> allReady)
+    {
+        var access = await Authorize(scope);
+        if (!access.Supervise) throw new AccessDeniedException();
+        var item = await db.Set<Incident>().FromSqlInterpolated($"""
+            SELECT * FROM "Incident" WHERE "Id" = {id} AND "FactoryId" = {scope.Factory} FOR UPDATE
+            """).SingleOrDefaultAsync() ?? throw new KeyNotFoundException();
+        if (item.Status is not (LINKED_TO_WORK_ORDER or RESOLVED)) throw new ConflictException();
+        // Only evaluate the sibling orders once the incident lock has been acquired.
+        var from = item.Status;
+        if (await allReady())
+        {
+            var expected = closing ? RESOLVED : LINKED_TO_WORK_ORDER;
+            if (from != expected) throw new ConflictException();
+            item.Status = closing ? CLOSED : RESOLVED;
+        }
+        item.Version = Guid.NewGuid();
+        db.Add(new IncidentHistory
+        {
+            IncidentId = id, ActorId = scope.Actor, Actor = access.Username,
+            Action = closing ? "ORDER_CLOSED" : "ORDER_COMPLETED", From = from.ToString(), To = item.Status.ToString(),
+            Reason = closing ? "Corrective work order closed" : "Corrective work accepted",
+            WorkOrderId = orderId, WorkOrderCode = orderCode
+        });
     }
 
     private async Task Save(IncidentScope scope, Access access, Incident item, string action, string reason,
