@@ -63,6 +63,7 @@ app.MapAdministration();
 app.MapAssets();
 app.MapIncidents();
 app.MapWorkOrders();
+app.MapMaintenance();
 
 // Serve a built SPA only from an explicitly configured local development directory.
 if (app.Environment.IsDevelopment() && app.Configuration["PreviewRoot"] is { Length: > 0 } root)

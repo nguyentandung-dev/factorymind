@@ -15,6 +15,7 @@ type Source = {
 }
 type Order = {
     id: string; code: string; assetName: string; assetCode: string; incidentCode?: string
+    schedule?: { planId: string; day: string }
     title: string; description: string; priority: string; dueAt: string; status: string
     technicianId?: string; technician?: string; version: string
 }
@@ -158,7 +159,7 @@ export function OrderDetail({ root, id, manage, back, backLabel }: {
                     <div><dt>Priority</dt><dd>{o.priority}</dd></div>
                     <div><dt>Due</dt><dd>{date(o.dueAt)}</dd></div>
                     <div><dt>Technician</dt><dd>{o.technician || 'Unassigned'}</dd></div>
-                    <div><dt>Source</dt><dd>{o.incidentCode || 'Standalone'}</dd></div>
+                    <div><dt>Source</dt><dd>{o.schedule ? 'Preventive maintenance' : o.incidentCode || 'Standalone'}</dd></div>
                 </dl>
                 {manage && ['DRAFT', 'APPROVED', 'ASSIGNED'].includes(o.status) && (o.status === 'DRAFT' ?
                     <button className="primary" onClick={() => show('approve')}>Approve order</button> :

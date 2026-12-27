@@ -28,6 +28,10 @@ public static class DependencyInjection
         services.AddScoped<Application.Incidents.Contracts.IIncidents, Incidents.IncidentDirectory>();
         services.AddScoped<Application.Incidents.Contracts.IIncidentLinks, Incidents.IncidentDirectory>();
         services.AddScoped<Application.WorkOrders.Contracts.IWorkOrders, WorkOrders.OrderDirectory>();
+        services.AddScoped<Application.WorkOrders.Contracts.IScheduledOrders, WorkOrders.OrderDirectory>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<Application.Maintenance.Contracts.IPlans, Maintenance.Plans>();
+        services.AddScoped<Application.Maintenance.Contracts.IGeneration, Maintenance.Generation>();
         var checks = services.AddHealthChecks();
         if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("FactoryMind")))
             checks.AddCheck("postgresql", () => HealthCheckResult.Unhealthy());

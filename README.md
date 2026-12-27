@@ -26,7 +26,7 @@ dotnet build FactoryMind.sln --configuration Release --no-restore
 ./scripts/test-ci.ps1
 ```
 
-The script runs the full solution with `dotnet test FactoryMind.sln --configuration Release --no-build` and checks fresh TRX results. A runner failure, skipped test, missing suite or count below the baseline fails the job. The baseline is 17 unit, 65 integration and 7 architecture tests. Raise the minimums in the script as coverage grows. CI prints summaries only. To investigate failures, run the test command directly on a trusted local machine.
+The script runs the full solution with `dotnet test FactoryMind.sln --configuration Release --no-build` and checks fresh TRX results. A runner failure, skipped test, missing suite or count below the baseline fails the job. The baseline is 20 unit, 69 integration and 7 architecture tests. Raise the minimums in the script as coverage grows. CI prints summaries only. To investigate failures, run the test command directly on a trusted local machine.
 
 The same job also checks the React build and runs the [HTTPS preview tests](docs/architecture/administration.md) in Chrome with a disposable PostgreSQL container.
 
@@ -136,7 +136,7 @@ In another terminal, start the Worker with the following command.
 dotnet run --project src/FactoryMind.Worker --no-build
 ```
 
-The Worker waits for cancellation without scheduling jobs. Press Ctrl+C in each terminal to stop the corresponding host.
+The Worker generates [preventive maintenance](docs/architecture/preventive-maintenance.md) drafts against the configured, migrated database. Press Ctrl+C in each terminal to stop the corresponding host.
 
 ## Layout
 
