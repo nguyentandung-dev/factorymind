@@ -704,6 +704,195 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                     b.ToTable("ProductionLine");
                 });
 
+            modelBuilder.Entity("FactoryMind.Infrastructure.SpareParts.PartModel", b =>
+                {
+                    b.Property<Guid>("PartId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ModelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FactoryId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("PartId", "ModelId");
+
+                    b.HasIndex("FactoryId", "ModelId");
+
+                    b.HasIndex("FactoryId", "PartId");
+
+                    b.ToTable("PartModel");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.SpareParts.SparePart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FactoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Minimum")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("OnHand")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(13, 4)
+                        .HasColumnType("numeric(13,4)");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FactoryId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("SparePart", t =>
+                        {
+                            t.HasCheckConstraint("CK_Part_Bounds", " \"OnHand\" >= 0 AND \"Minimum\" >= 0 AND \"UnitCost\" >= 0 AND \"Code\" = upper(\"Code\") ");
+                        });
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.SpareParts.StockMovement", b =>
+                {
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Sequence"));
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Balance")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Delta")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.Property<Guid>("FactoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("IssueId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PartId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(13, 4)
+                        .HasColumnType("numeric(13,4)");
+
+                    b.HasKey("Sequence");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("IssueId");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("FactoryId", "ActorId", "Key")
+                        .IsUnique();
+
+                    b.HasIndex("FactoryId", "PartId", "Sequence");
+
+                    b.ToTable("StockMovement", t =>
+                        {
+                            t.HasCheckConstraint("CK_Movement_Shape", "\"Balance\" >= 0 AND \"UnitCost\" >= 0 AND (\n    (\"Kind\" = 'ADJUST' AND \"Delta\" <> 0 AND \"OrderId\" IS NULL AND \"IssueId\" IS NULL) OR\n    (\"Kind\" = 'ISSUE' AND \"Delta\" < 0 AND \"OrderId\" IS NOT NULL AND \"IssueId\" IS NULL) OR\n    (\"Kind\" = 'RETURN' AND \"Delta\" > 0 AND \"OrderId\" IS NOT NULL AND \"IssueId\" IS NOT NULL))");
+                        });
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.WorkOrders.LaborRate", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FactoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasPrecision(13, 4)
+                        .HasColumnType("numeric(13,4)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("FactoryId", "Id");
+
+                    b.ToTable("LaborRate", t =>
+                        {
+                            t.HasCheckConstraint("CK_LaborRate_Nonnegative", " \"HourlyRate\" >= 0 ");
+                        });
+                });
+
             modelBuilder.Entity("FactoryMind.Infrastructure.WorkOrders.OrderReceipt", b =>
                 {
                     b.Property<Guid>("WorkOrderId")
@@ -769,6 +958,9 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<long?>("RateId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTimeOffset>("Start")
                         .HasColumnType("timestamp with time zone");
 
@@ -776,6 +968,8 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RateId");
 
                     b.HasIndex("WorkOrderId");
 
@@ -1390,6 +1584,74 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                     b.Navigation("Area");
                 });
 
+            modelBuilder.Entity("FactoryMind.Infrastructure.SpareParts.PartModel", b =>
+                {
+                    b.HasOne("FactoryMind.Infrastructure.Assets.CatalogEntry", null)
+                        .WithMany()
+                        .HasForeignKey("FactoryId", "ModelId")
+                        .HasPrincipalKey("FactoryId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FactoryMind.Infrastructure.SpareParts.SparePart", null)
+                        .WithMany("Models")
+                        .HasForeignKey("FactoryId", "PartId")
+                        .HasPrincipalKey("FactoryId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.SpareParts.SparePart", b =>
+                {
+                    b.HasOne("FactoryMind.Infrastructure.Identity.Factory", null)
+                        .WithMany()
+                        .HasForeignKey("FactoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.SpareParts.StockMovement", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FactoryMind.Infrastructure.SpareParts.StockMovement", null)
+                        .WithMany()
+                        .HasForeignKey("IssueId")
+                        .HasPrincipalKey("Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FactoryMind.Infrastructure.WorkOrders.WorkOrder", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FactoryMind.Infrastructure.SpareParts.SparePart", null)
+                        .WithMany()
+                        .HasForeignKey("FactoryId", "PartId")
+                        .HasPrincipalKey("FactoryId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.WorkOrders.LaborRate", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FactoryMind.Infrastructure.Identity.Factory", null)
+                        .WithMany()
+                        .HasForeignKey("FactoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FactoryMind.Infrastructure.WorkOrders.OrderReceipt", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
@@ -1422,11 +1684,18 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("FactoryMind.Infrastructure.WorkOrders.LaborRate", "Rate")
+                        .WithMany()
+                        .HasForeignKey("RateId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FactoryMind.Infrastructure.WorkOrders.WorkOrder", null)
                         .WithMany()
                         .HasForeignKey("WorkOrderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Rate");
                 });
 
             modelBuilder.Entity("FactoryMind.Infrastructure.WorkOrders.WorkOrder", b =>
@@ -1520,6 +1789,11 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.SpareParts.SparePart", b =>
+                {
+                    b.Navigation("Models");
                 });
 #pragma warning restore 612, 618
         }

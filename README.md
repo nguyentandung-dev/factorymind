@@ -1,6 +1,6 @@
 # FactoryMind
 
-FactoryMind is a computerized maintenance management system for mechanical manufacturing across multiple factories. The React console and ASP.NET Core API support internal accounts, organization administration, [factory-scoped asset management](docs/architecture/assets.md), [incident reporting and manual triage](docs/architecture/incidents.md), [corrective work orders](docs/architecture/work-orders.md) and [work execution](docs/architecture/work-execution.md).
+FactoryMind is a computerized maintenance management system for mechanical manufacturing across multiple factories. The React console and ASP.NET Core API support internal accounts, organization administration, [factory-scoped asset management](docs/architecture/assets.md), [incident reporting and manual triage](docs/architecture/incidents.md), [corrective work orders](docs/architecture/work-orders.md), [work execution](docs/architecture/work-execution.md) and [spare parts and maintenance costs](docs/architecture/spare-parts.md).
 
 ## Build and test
 
@@ -26,7 +26,7 @@ dotnet build FactoryMind.sln --configuration Release --no-restore
 ./scripts/test-ci.ps1
 ```
 
-The script runs the full solution with `dotnet test FactoryMind.sln --configuration Release --no-build` and checks fresh TRX results. A runner failure, skipped test, missing suite or count below the baseline fails the job. The baseline is 20 unit, 69 integration and 7 architecture tests. Raise the minimums in the script as coverage grows. CI prints summaries only. To investigate failures, run the test command directly on a trusted local machine.
+The script runs the full solution with `dotnet test FactoryMind.sln --configuration Release --no-build` and checks fresh TRX results. A runner failure, skipped test, missing suite or count below the baseline fails the job. The baseline is 22 unit, 73 integration and 7 architecture tests. Raise the minimums in the script as coverage grows. CI prints summaries only. To investigate failures, run the test command directly on a trusted local machine.
 
 The same job also checks the React build and runs the [HTTPS preview tests](docs/architecture/administration.md) in Chrome with a disposable PostgreSQL container.
 

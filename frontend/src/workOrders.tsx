@@ -1,4 +1,5 @@
 import { ExecutionPanel, labels, type Execution } from './execution'
+import { OrderParts } from './parts'
 import { useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Plus, RefreshCw, UserPlus } from 'lucide-react'
 import { api } from './session'
@@ -168,6 +169,7 @@ export function OrderDetail({ root, id, manage, back, backLabel }: {
             </div>
             <ExecutionPanel execution={data.execution} status={o.status} manage={manage} version={o.version}
                 path={path} refresh={refresh} />
+            <OrderParts key={o.version} root={root} orderId={id} version={o.version} status={o.status} refresh={refresh} />
             <h2>Work order history</h2>
             <ol className="events panel">{data.history.map((entry, index) => <li key={index}>
                 <small>{date(entry.at)} · {entry.actor}</small>

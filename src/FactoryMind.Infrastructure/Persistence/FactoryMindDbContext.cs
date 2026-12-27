@@ -29,6 +29,7 @@ public sealed class FactoryMindDbContext(DbContextOptions<FactoryMindDbContext> 
         Incidents.IncidentMapping.Configure(builder);
         WorkOrders.WorkOrderMapping.Configure(builder);
         Maintenance.MaintenancePlan.Configure(builder);
+        SpareParts.StockMapping.Configure(builder);
         builder.Entity<IdentityRole<Guid>>().HasData(
             Permissions.Roles.Select((name, index) => new IdentityRole<Guid>
             {

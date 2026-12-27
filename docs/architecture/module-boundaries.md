@@ -12,7 +12,7 @@ Each row names the contracts a module may call directly. These are planned bound
 | Incidents | Symptoms, photos, priority, manual triage, traceability and work order links | Assets, Identity |
 | WorkOrders | Creation, approval, assignment, checklists, labor, downtime, acceptance and closure for incident and scheduled work | Incidents, Assets |
 | Maintenance | Plans, scheduled occurrences, calendar, overdue tracking and automatic work order generation | Assets, WorkOrders |
-| SpareParts | Parts catalog, factory stock, issues, returns and actual cost per work order | Organization, WorkOrders |
+| SpareParts | Parts catalog, factory stock, issues, returns and [actual cost per work order](spare-parts.md) | Identity, Assets, WorkOrders |
 | Documents | PDF access, versions, approval, text extraction, chunking and embeddings | Assets, Identity, an AI adapter through an Application interface |
 | AiCopilot | Model gateway, retrieval, cited chat, incident classification suggestions and drafts | Documents, Incidents, WorkOrders |
 | Notifications | In-app reminders, assignments, document status alerts, duplicate prevention and read state | Identity for recipients, published facts for triggers |

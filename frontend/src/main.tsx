@@ -5,6 +5,7 @@ import {
     ClipboardList,
     ClipboardCheck,
     CalendarDays,
+    Package,
     Wrench,
     Building2,
     ChevronLeft,
@@ -27,6 +28,7 @@ import { Assets } from './assets'
 import { Incidents } from './incidents'
 import { WorkOrders } from './workOrders'
 import { Maintenance } from './maintenance'
+import { SpareParts } from './parts'
 import './style.css'
 
 type Grant = { role: string; factoryId: string | null }
@@ -640,6 +642,7 @@ function App() {
         ...(incidentGrants.length ? [{ name: 'Incidents', Icon: ClipboardList }] : []),
         ...(supervisor ? [{ name: 'Work orders', Icon: ClipboardCheck }] : []),
         ...(supervisor ? [{ name: 'Maintenance', Icon: CalendarDays }] : []),
+        ...(supervisor || me.access.some(g => g.factoryId && g.role === 'Manager') ? [{ name: 'Spare parts', Icon: Package }] : []),
         ...(technician ? [{ name: 'My Work', Icon: Wrench }] : []),
         { name: 'Organization', Icon: Building2 },
         { name: 'My profile', Icon: UserRound },
@@ -677,7 +680,9 @@ function App() {
                     </button>
                 </header>
                 {error && <p role="alert">{error}</p>}
-                {active === 'Maintenance' ? (
+                {active === 'Spare parts' ? (
+                    <SpareParts grants={me.access} />
+                ) : active === 'Maintenance' ? (
                     <Maintenance grants={me.access} />
                 ) : active === 'Work orders' || active === 'My Work' ? (
                     <WorkOrders key={active} grants={me.access} mine={active === 'My Work'} />
