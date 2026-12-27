@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FactoryMind.Application.Copilot;
 using FactoryMind.Application.Incidents.Contracts;
 
 namespace FactoryMind.Api;
@@ -26,6 +27,27 @@ internal static class IncidentRoutes
             incidents.Get(Scope(user, factoryId), id));
         group.MapPost("", async (Guid factoryId, ReportInput input, ClaimsPrincipal user, IIncidents incidents) =>
             Results.Json(await incidents.Report(Scope(user, factoryId), input), statusCode: 201));
+        var assistance = group.MapGroup("/{id:guid}/assistance");
+        assistance.MapGet("", (Guid factoryId, Guid id, ClaimsPrincipal user, IIncidentAssistance service,
+            CancellationToken token) => service.History(Scope(user, factoryId), id, token));
+        assistance.MapPost("/suggestions", async (Guid factoryId, Guid id, ClaimsPrincipal user,
+            IIncidentAssistance service, CancellationToken token) =>
+        {
+            var result = await service.Suggest(Scope(user, factoryId), id, token);
+            return result.HasValue ? Results.Json(new { id = result.Value }, statusCode: 201) : Results.NoContent();
+        });
+        assistance.MapPost("/suggestions/{suggestion:guid}/review", async (Guid factoryId, Guid id, Guid suggestion,
+            ClaimsPrincipal user, ReviewSuggestion review, IIncidentAssistance service, CancellationToken token) =>
+        {
+            await service.Review(Scope(user, factoryId), id, suggestion, review, token);
+            return Results.NoContent();
+        });
+        assistance.MapPost("/drafts/{kind}", (Guid factoryId, Guid id, string kind, ClaimsPrincipal user,
+            IIncidentAssistance service, CancellationToken token) =>
+            service.Preview(Scope(user, factoryId), id, kind, token));
+        assistance.MapPost("/drafts/{kind}/confirm", async (Guid factoryId, Guid id, string kind, ClaimsPrincipal user,
+            ConfirmDraft input, IIncidentAssistance service, CancellationToken token) =>
+            Results.Json(new { id = await service.Confirm(Scope(user, factoryId), id, kind, input, token) }, statusCode: 201));
         group.MapPost("/{id:guid}/triage", async (Guid factoryId, Guid id, TriageInput input,
             ClaimsPrincipal user, IIncidents incidents) =>
         {

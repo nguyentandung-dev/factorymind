@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+    MessageSquare,
     BookOpen,
     Boxes,
     ClipboardList,
@@ -30,6 +31,7 @@ import { Incidents } from './incidents'
 import { WorkOrders } from './workOrders'
 import { Maintenance } from './maintenance'
 import { SpareParts } from './parts'
+import { Copilot } from './copilot'
 import { Documents } from './documents'
 import './style.css'
 
@@ -645,7 +647,7 @@ function App() {
         ...(supervisor ? [{ name: 'Work orders', Icon: ClipboardCheck }] : []),
         ...(supervisor ? [{ name: 'Maintenance', Icon: CalendarDays }] : []),
         ...(supervisor || me.access.some(g => g.factoryId && g.role === 'Manager') ? [{ name: 'Spare parts', Icon: Package }] : []),
-        ...(me.access.some(g => g.factoryId) ? [{ name: 'Documents', Icon: BookOpen }] : []),
+        ...(me.access.some(g => g.factoryId) ? [{ name: 'Documents', Icon: BookOpen }, { name: 'Copilot', Icon: MessageSquare }] : []),
         ...(technician ? [{ name: 'My Work', Icon: Wrench }] : []),
         { name: 'Organization', Icon: Building2 },
         { name: 'My profile', Icon: UserRound },
@@ -683,7 +685,9 @@ function App() {
                     </button>
                 </header>
                 {error && <p role="alert">{error}</p>}
-                {active === 'Documents' ? (
+                {active === 'Copilot' ? (
+                    <Copilot />
+                ) : active === 'Documents' ? (
                     <Documents grants={me.access} />
                 ) : active === 'Spare parts' ? (
                     <SpareParts grants={me.access} />

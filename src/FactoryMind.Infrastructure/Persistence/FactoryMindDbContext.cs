@@ -31,6 +31,8 @@ public sealed class FactoryMindDbContext(DbContextOptions<FactoryMindDbContext> 
         Maintenance.MaintenancePlan.Configure(builder);
         SpareParts.StockMapping.Configure(builder);
         Knowledge.DocumentVersion.Configure(builder);
+        Copilot.ChatSession.Configure(builder);
+        Copilot.IncidentSuggestion.Configure(builder);
         builder.Entity<IdentityRole<Guid>>().HasData(
             Permissions.Roles.Select((name, index) => new IdentityRole<Guid>
             {

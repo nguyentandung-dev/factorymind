@@ -38,6 +38,9 @@ public static class DependencyInjection
         services.AddSingleton<Application.Knowledge.Contracts.IPdfParser, Knowledge.PdfParser>();
         services.AddSingleton<Application.Knowledge.Contracts.IEmbeddingClient>(_ => new Knowledge.OfflineEmbeddings(configuration));
         services.AddScoped<Application.Knowledge.Contracts.IIngestion, Knowledge.Ingestion>();
+        services.AddScoped<Application.Copilot.IChat, Copilot.Chat>();
+        services.AddScoped<Application.Copilot.IIncidentAssistance, Copilot.IncidentAssistance>();
+        Copilot.Inference.Register(services, configuration);
         var checks = services.AddHealthChecks();
         if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("FactoryMind")))
             checks.AddCheck("postgresql", () => HealthCheckResult.Unhealthy());

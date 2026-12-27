@@ -16,7 +16,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Only emit the API's allowlisted fields. Framework diagnostics can include raw URLs and exceptions.
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
-builder.Logging.AddFilter((category, _) => category == typeof(RequestLogging).FullName);
+builder.Logging.AddFilter((category, _) => category == typeof(RequestLogging).FullName ||
+    category == typeof(FactoryMind.Infrastructure.Copilot.InferenceBudget).FullName);
 builder.Services.AddApplication().AddInfrastructure(builder.Configuration);
 builder.Services.AddAccessTokens(builder.Configuration);
 builder.Services.AddProblemDetails();
@@ -72,6 +73,7 @@ app.MapWorkOrders();
 app.MapMaintenance();
 app.MapParts();
 app.MapDocuments();
+app.MapChat();
 
 // Serve a built SPA only from an explicitly configured local development directory.
 if (app.Environment.IsDevelopment() && app.Configuration["PreviewRoot"] is { Length: > 0 } root)
