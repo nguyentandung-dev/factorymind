@@ -18,8 +18,10 @@ internal static class IncidentRoutes
             if (!context.HttpContext.Request.IsHttps) return Results.Forbid();
             return await next(context);
         });
-        group.MapGet("", (Guid factoryId, ClaimsPrincipal user, IIncidents incidents, string? q, string? status,
-            int page = 1, int size = 20) => incidents.List(Scope(user, factoryId), q, status, page, size));
+        group.MapGet("", (Guid factoryId, ClaimsPrincipal user, IIncidents incidents, [AsParameters] IncidentSearch search) =>
+            incidents.List(Scope(user, factoryId), search));
+        group.MapGet("/assets", (Guid factoryId, ClaimsPrincipal user, IIncidents incidents) =>
+            incidents.ReportedAssets(Scope(user, factoryId)));
         group.MapGet("/{id:guid}", (Guid factoryId, Guid id, ClaimsPrincipal user, IIncidents incidents) =>
             incidents.Get(Scope(user, factoryId), id));
         group.MapPost("", async (Guid factoryId, ReportInput input, ClaimsPrincipal user, IIncidents incidents) =>

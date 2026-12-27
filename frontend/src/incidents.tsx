@@ -3,6 +3,7 @@ import { ArrowLeft, Camera, ChevronLeft, ChevronRight, Download, Plus, RefreshCw
 import { api, downloadPhoto } from './session'
 import { useData } from './useData'
 import { Dialog, Form } from './forms'
+import { CreateOrder, OrderDetail } from './workOrders'
 import './incidents.css'
 
 type Grant = { factoryId: string | null; role: string }
@@ -10,14 +11,15 @@ type Site = { id: string; name: string }
 type Machine = Site & { code: string; line: string; status: string }
 type Page<T> = { items: T[]; total: number }
 type Report = {
-    id: string; code: string; assetCode: string; assetName: string; location: string; status: string
+    id: string; code: string; assetId: string; assetCode: string; assetName: string; location: string; status: string
     description: string; reporter: string; reporterId: string; reportedAt: string; detectedAt: string
     productionStopped: boolean; priority: string | null
 }
 type Detail = {
     report: Report; version: string; photos: string[]; category?: string; slaTarget?: string
     notes?: string; originalCode?: string
-    history: { actor: string; at: string; reason: string; from?: string; to: string; action: string }[]
+    history: { actor: string; at: string; reason: string; from?: string; to: string; action: string;
+        workOrderId?: string; workOrderCode?: string }[]
 }
 type Roles = { operator: boolean; supervisor: boolean }
 const date = (value: string) => new Date(value).toLocaleString()
@@ -26,7 +28,7 @@ function localTime() {
     const now = new Date()
     return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
-const states = ['REPORTED', 'TRIAGED', 'REJECTED', 'DUPLICATE']
+const states = ['REPORTED', 'TRIAGED', 'LINKED_TO_WORK_ORDER', 'RESOLVED', 'CLOSED', 'REJECTED', 'DUPLICATE']
 const options = (values: string[]) => values.map(value => <option key={value}>{value}</option>)
 
 export function Incidents({ grants, actor }: { grants: Grant[]; actor: string }) {
@@ -56,13 +58,26 @@ function Queue({ root, actor, operator, supervisor }: Roles & { root: string; ac
     const [adding, add] = useState(false)
     const [q, search] = useState('')
     const [status, filter] = useState('')
-    const [page, turn] = useState(1)
-    const refresh = () => setRevision(r => r + 1)
+    const [order, showOrder] = useState('')
+    const [filters, setFilters] = useState({ assetId: '', priority: '', from: '', to: '' })
+    const [page, setPage] = useState(1)
+    const [cutoff, pin] = useState('')
+    const turn = (n: number) => { setPage(n); if (n === 1) pin('') }
+    const refresh = () => { turn(1); setRevision(r => r + 1) }
+    const update = (key: keyof typeof filters, value: string) => {
+        setFilters({ ...filters, [key]: value })
+        turn(1)
+    }
     const params = new URLSearchParams({ q, page: String(page), size: '12' })
     if (status) params.set('status', status)
-    const list = useData<Page<Report>>(id ? '' : path + '?' + params, revision)
+    if (cutoff) params.set('asOf', cutoff)
+    Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value) })
+    const machines = useData<(Site & { code: string })[]>(path + '/assets', revision)
+    const list = useData<Page<Report> & { asOf: string }>(id ? '' : path + '?' + params, revision)
     const detail = useData<Detail>(id ? path + '/' + id : '', revision)
-    const error = list.error || detail.error
+    const error = list.error || detail.error || machines.error
+    if (order) return <OrderDetail root={root} id={order} manage={supervisor} backLabel="Back to incident"
+        back={() => { showOrder(''); refresh() }} />
     return <>
         <div className="toolbar">
             {id ? <button className="link" onClick={() => open('')}><ArrowLeft />Back to incidents</button> :
@@ -71,7 +86,7 @@ function Queue({ root, actor, operator, supervisor }: Roles & { root: string; ac
             {!id && operator && <button className="primary" onClick={() => add(true)}><Plus />Report incident</button>}
         </div>
         {error && <p role="alert">{error}</p>}
-        {id ? detail.data && <IncidentDetail item={detail.data} path={path + '/' + id} refresh={refresh}
+        {id ? detail.data && <IncidentDetail item={detail.data} root={root} showOrder={showOrder} path={path + '/' + id} refresh={refresh}
             operator={operator && actor === detail.data.report.reporterId} supervisor={supervisor} /> : <>
             <div className="toolbar">
                 <div className="search"><Search /><input aria-label="Search incidents" placeholder="Code, asset or description"
@@ -79,6 +94,18 @@ function Queue({ root, actor, operator, supervisor }: Roles & { root: string; ac
                 <select aria-label="Incident status" value={status} onChange={e => { filter(e.target.value); turn(1) }}>
                     <option value="">All statuses</option>{options(states)}
                 </select>
+            </div>
+            <div className="incident-filters">
+                <label>Equipment<select value={filters.assetId} onChange={e => update('assetId', e.target.value)}>
+                    <option value="">All assets</option>
+                    {machines.data?.map(a => <option value={a.id} key={a.id}>{a.code} · {a.name}</option>)}
+                </select></label>
+                <label>Priority<select value={filters.priority} onChange={e => update('priority', e.target.value)}>
+                    <option value="">All priorities</option>{options(['Low', 'Medium', 'High', 'Critical', 'Unrated'])}
+                </select></label>
+                <label>Detected from (UTC)<input type="date" value={filters.from} onChange={e => update('from', e.target.value)} /></label>
+                <label>Through (UTC)<input type="date" min={filters.from} value={filters.to} onChange={e => update('to', e.target.value)} /></label>
+                <button onClick={() => { search(''); filter(''); setFilters({ assetId: '', priority: '', from: '', to: '' }); refresh() }}>Clear filters</button>
             </div>
             {list.data && <div className="panel">
                 {list.data.items.map(r => <button key={r.id} className="incident-row" onClick={() => open(r.id)}>
@@ -90,8 +117,9 @@ function Queue({ root, actor, operator, supervisor }: Roles & { root: string; ac
                 </button>)}
                 {!list.data.items.length && <p className="empty">No matching incidents.</p>}
                 <footer>{list.data.total} incidents · Page {page}<div>
-                    <button aria-label="Previous page" disabled={page === 1} onClick={() => turn(page - 1)}><ChevronLeft /></button>
-                    <button aria-label="Next page" disabled={page * 12 >= list.data.total} onClick={() => turn(page + 1)}><ChevronRight /></button>
+                    <button aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft /></button>
+                    <button aria-label="Next page" disabled={page * 12 >= list.data.total}
+                        onClick={() => { pin(list.data!.asOf); setPage(page + 1) }}><ChevronRight /></button>
                 </div></footer>
             </div>}
         </>}
@@ -133,7 +161,8 @@ function ReportForm({ root, done }: { root: string; done: (id: string) => void }
     </Form>
 }
 
-function IncidentDetail({ item, path, operator, supervisor, refresh }: Roles & {
+function IncidentDetail({ item, root, showOrder, path, operator, supervisor, refresh }: Roles & {
+    root: string; showOrder: (id: string) => void
     item: Detail; path: string; refresh: () => void
 }) {
     const [dialog, show] = useState('')
@@ -161,6 +190,10 @@ function IncidentDetail({ item, path, operator, supervisor, refresh }: Roles & {
                 </>}
                 {item.originalCode && <div><dt>Original incident</dt><dd>{item.originalCode}</dd></div>}
             </dl>
+            {supervisor && ['TRIAGED', 'LINKED_TO_WORK_ORDER'].includes(r.status) &&
+                <button className="primary" onClick={() => show('Create work order')}>
+                    <Plus />{r.status === 'TRIAGED' ? 'Create work order' : 'Create another work order'}
+                </button>}
             {supervisor && (reported || r.status === 'TRIAGED') && <div className="toolbar">
                 {reported && <button className="primary" onClick={() => show('Triage')}>Triage</button>}
                 <button onClick={() => show('Mark duplicate')}>Mark duplicate</button>
@@ -180,9 +213,13 @@ function IncidentDetail({ item, path, operator, supervisor, refresh }: Roles & {
             <small>{date(event.at)} · {event.actor}</small>
             <strong>{event.action === 'PHOTO' ? 'Photo uploaded' : (event.from ? event.from + ' → ' : '') + event.to}</strong>
             <p>{event.reason}</p>
+            {event.workOrderId && (supervisor ?
+                <button className="link" onClick={() => showOrder(event.workOrderId!)}>{event.workOrderCode}</button> :
+                <span>{event.workOrderCode}</span>)}
         </li>)}</ol>
         {dialog && <Dialog title={dialog} close={close}>
-            {dialog === 'Attach photo' ? <Form label="Upload photo" done={done} submit={async data => {
+            {dialog === 'Create work order' ? <CreateOrder root={root} source={r} created={showOrder} /> :
+            dialog === 'Attach photo' ? <Form label="Upload photo" done={done} submit={async data => {
                 const photo = data.get('photo') as File
                 if (!['image/jpeg', 'image/png'].includes(photo.type) || photo.size > 5 * 1024 * 1024)
                     throw new Error('Choose a JPEG or PNG up to 5 MiB.')

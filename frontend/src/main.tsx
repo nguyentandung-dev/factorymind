@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import {
     Boxes,
     ClipboardList,
+    ClipboardCheck,
+    Wrench,
     Building2,
     ChevronLeft,
     ChevronRight,
@@ -22,6 +24,7 @@ import { api, login, logout } from './session'
 import { Dialog, Form } from './forms'
 import { Assets } from './assets'
 import { Incidents } from './incidents'
+import { WorkOrders } from './workOrders'
 import './style.css'
 
 type Grant = { role: string; factoryId: string | null }
@@ -627,10 +630,14 @@ function App() {
     const admin = me.access.some((a) => a.role === 'Admin')
     const active = tab || (admin ? 'Accounts' : 'My profile')
     const incidentGrants = me.access.filter(g => g.factoryId && ['Operator', 'Supervisor'].includes(g.role))
+    const supervisor = me.access.some(g => g.factoryId && g.role === 'Supervisor')
+    const technician = me.access.some(g => g.factoryId && g.role === 'Technician')
     const links = [
         ...(admin ? [{ name: 'Accounts', Icon: Users }] : []),
         ...(me.access.some(g => g.factoryId) ? [{ name: 'Assets', Icon: Boxes }] : []),
         ...(incidentGrants.length ? [{ name: 'Incidents', Icon: ClipboardList }] : []),
+        ...(supervisor ? [{ name: 'Work orders', Icon: ClipboardCheck }] : []),
+        ...(technician ? [{ name: 'My Work', Icon: Wrench }] : []),
         { name: 'Organization', Icon: Building2 },
         { name: 'My profile', Icon: UserRound },
     ]
@@ -667,7 +674,9 @@ function App() {
                     </button>
                 </header>
                 {error && <p role="alert">{error}</p>}
-                {active === 'Incidents' ? (
+                {active === 'Work orders' || active === 'My Work' ? (
+                    <WorkOrders key={active} grants={me.access} mine={active === 'My Work'} />
+                ) : active === 'Incidents' ? (
                     <Incidents grants={incidentGrants} actor={me.id} />
                 ) : active === 'Assets' ? (
                     <Assets grants={me.access} />

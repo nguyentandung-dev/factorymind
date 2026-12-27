@@ -1,0 +1,100 @@
+.incident-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)) auto;
+    gap: 10px;
+    align-items: end;
+    margin: 0 0 20px;
+}
+.incident-filters input {
+    appearance: none;
+}
+.orders, .order-source {
+    overflow-wrap: anywhere;
+}
+.orders textarea {
+    width: 100%;
+    resize: vertical;
+    border: 1px solid #cbd7da;
+    font: inherit;
+    font-weight: 400;
+    color: inherit;
+    border-radius: 9px;
+    padding: 10px 12px;
+}
+.orders form, .orders label, .orders .toolbar > * {
+    min-width: 0;
+    max-width: 100%;
+}
+.order-source {
+    padding: 14px;
+    border-radius: 10px;
+    background: #ecf6f2;
+}
+.order-hint {
+    margin-bottom: 18px;
+}
+.order-row {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 110px minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    font-weight: 400;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.order-row small, .order-source small {
+    display: block;
+}
+.order-row .badge {
+    justify-self: start;
+}
+.badge.APPROVED, .badge.LINKED_TO_WORK_ORDER {
+    color: #23558b;
+    background: #e5f0fc;
+}
+.badge.ASSIGNED {
+    color: #075948;
+    background: #d9f5e8;
+}
+@media (max-width: 1150px) {
+    .incident-filters, .order-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .incident-filters button {
+        justify-self: start;
+    }
+}
+@media (max-width: 880px) {
+    .shell nav {
+        flex-wrap: wrap;
+    }
+}
+@media (max-width: 640px) {
+    .orders input[type=datetime-local] {
+        appearance: none;
+    }
+    .incident-filters {
+        font-size: 13px;
+    }
+    .incident-filters input, .incident-filters select {
+        padding-inline: 5px;
+    }
+    .incident-row .badge {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+    }
+}
+
+.execution { display: grid; gap: .8rem; padding: 1.2rem; overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr); }
+.execution progress { width: 100%; accent-color: #08796d; }
+.execution p, .execution h2, .execution h3 { margin: 0; white-space: pre-wrap; }
+.execution button[aria-pressed] { justify-content: start; white-space: normal; text-align: left; opacity: 1; }
+.execution button[aria-pressed=true] { color: #096352; background: #e1f6ee; }
+.work-tools { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.work-tools:empty { display: none; }
+.orders .IN_REVIEW, .orders .ON_HOLD { background: #fff2d4; color: #804600; }
+.orders .COMPLETED, .orders .CLOSED { background: #daf6eb; color: #095942; }

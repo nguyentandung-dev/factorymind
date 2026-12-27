@@ -2,7 +2,7 @@
 
 ## Phase 04 decisions
 
-These defaults cover business rules left open for owner review. No incident operation changes equipment status. There is no AI decision, work order creation, synthetic link, or public transition endpoint.
+These defaults cover business rules left open for owner review. No incident operation changes equipment status. Only [corrective work order creation](work-orders.md) can link a report. No AI decision or public transition endpoint is available.
 
 ### 16 · Reporting and visibility
 
@@ -20,10 +20,10 @@ A Supervisor may triage a REPORTED incident once. Supply a category (Mechanical,
 
 ### 19 · Lifecycle
 
-The normal path is REPORTED → TRIAGED → LINKED_TO_WORK_ORDER → RESOLVED → CLOSED. Only the first step is enabled here. All subsequent steps require a future work-order integration. A Supervisor may instead mark a REPORTED or TRIAGED incident REJECTED or DUPLICATE with a mandatory reason of 1–1000 characters. Both outcomes are terminal. A duplicate must name a different open original (REPORTED or TRIAGED) for the same factory and asset. An original with incoming duplicates cannot be rejected or marked duplicate. Chains and cycles are forbidden. The original's details are never granted through the duplicate.
+The normal path is REPORTED → TRIAGED → LINKED_TO_WORK_ORDER → RESOLVED → CLOSED. Manual triage and linkage to a real corrective order are enabled. The last outstanding order acceptance resolves the incident. Closing the last linked order closes the incident. See [work execution](work-execution.md). A Supervisor may instead mark a REPORTED or TRIAGED incident REJECTED or DUPLICATE with a mandatory reason of 1–1000 characters. Both outcomes are terminal. A duplicate must name a different open original (REPORTED or TRIAGED) for the same factory and asset. An original with incoming duplicates cannot be rejected or marked duplicate. Chains and cycles are forbidden. The original's details are never granted through the duplicate.
 
 History includes the initial report, attachments and decisions with server-side UTC timestamps, actor IDs, username snapshots and a reason or action description. Persist events with the change in one transaction. Reject stale decisions with 409 using the version returned by the detail endpoint. Database triggers forbid history edits, deletion and truncation.
 
 ## API
 
-All endpoints below are relative to `/api/v1/factories/{factoryId}/incidents`. Use GET on the collection for paged search by code, asset or description with optional status, q, page and size. POST reports to the collection. GET `/{id}` for detail, history, photo IDs and version. POST `/{id}/photos` to add a photo and GET `/{id}/photos/{photoId}` for authenticated download. POST `/{id}/triage` or `/{id}/disposition` with the current version to decide a report. Unexpected JSON properties are rejected. No client-supplied actor, code or initial state is accepted.
+All endpoints below are relative to `/api/v1/factories/{factoryId}/incidents`. Use GET on the collection for paged search by code, asset or description with [scoped filters and stable pagination](work-orders.md). POST reports to the collection. GET `/{id}` for detail, history, photo IDs and version. POST `/{id}/photos` to add a photo and GET `/{id}/photos/{photoId}` for authenticated download. POST `/{id}/triage` or `/{id}/disposition` with the current version to decide a report. Unexpected JSON properties are rejected. No client-supplied actor, code or initial state is accepted.

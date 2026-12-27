@@ -42,6 +42,10 @@ public class PostgreSqlTests
         db.ChangeTracker.Clear();
         await db.Database.MigrateAsync("20261226145038_AssetManagement");
         Assert.Contains("20261226161021_IncidentManagement", await db.Database.GetPendingMigrationsAsync());
+        await db.Database.MigrateAsync("20261226161021_IncidentManagement");
+        Assert.Contains("20261226164240_CorrectiveWorkOrders", await db.Database.GetPendingMigrationsAsync());
+        await db.Database.MigrateAsync("20261226164240_CorrectiveWorkOrders");
+        Assert.Contains("20261226170242_WorkExecution", await db.Database.GetPendingMigrationsAsync());
         await db.Database.MigrateAsync();
         Assert.Equal(factory.Name, (await db.FindAsync<FactoryMind.Infrastructure.Identity.Factory>(factory.Id))!.Name);
         Assert.Equal(expected, await db.Database.GetAppliedMigrationsAsync());

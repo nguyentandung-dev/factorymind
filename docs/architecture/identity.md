@@ -50,7 +50,7 @@ The API checks permissions against the authenticated identity. A client-supplied
 | --- | --- |
 | Admin | accounts.provision (administrative scope only) |
 | Manager | reports.read |
-| Supervisor | incidents.triage, workorders.assign, workorders.accept |
+| Supervisor | incidents.triage, workorders.create, workorders.approve, workorders.assign, workorders.accept |
 | Technician | workorders.execute-assigned, documents.read |
 | Operator | incidents.report, incidents.track-own |
 
