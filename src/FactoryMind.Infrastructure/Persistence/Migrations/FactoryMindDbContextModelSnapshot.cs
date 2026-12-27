@@ -173,6 +173,218 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                     b.ToTable("CatalogEntry");
                 });
 
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.ChatMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Pipeline")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PromptVersion")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId", "At");
+
+                    b.ToTable("ChatMessage");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.ChatSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FactoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("FactoryId", "AssetId");
+
+                    b.HasIndex("FactoryId", "OwnerId", "Created");
+
+                    b.ToTable("ChatSession");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.ChatSource", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer");
+
+                    b.HasKey("MessageId", "VersionId", "Ordinal");
+
+                    b.HasIndex("VersionId", "Ordinal");
+
+                    b.ToTable("ChatSource");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.HandoverReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConfirmedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FactoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("IncidentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SourceCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("Version")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfirmedBy");
+
+                    b.HasIndex("IncidentId", "Version")
+                        .IsUnique();
+
+                    b.HasIndex("FactoryId", "AssetId", "IncidentId");
+
+                    b.ToTable("HandoverReport");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.IncidentSuggestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Decision")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Evidence")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("FactoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FinalCategory")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FinalPriority")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("GeneratedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GeneratedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("IncidentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GeneratedBy");
+
+                    b.HasIndex("ReviewedBy");
+
+                    b.HasIndex("IncidentId", "Version")
+                        .IsUnique()
+                        .HasFilter("\"Decision\" = 'Pending'");
+
+                    b.HasIndex("FactoryId", "AssetId", "IncidentId");
+
+                    b.ToTable("IncidentSuggestion", t =>
+                        {
+                            t.HasCheckConstraint("CK_Suggestion_Review", "(\"Decision\" = 'Pending' AND \"ReviewedBy\" IS NULL AND \"ReviewedAt\" IS NULL AND \"Reason\" IS NULL)\nOR (\"Decision\" IN ('Accepted','Edited','Rejected') AND \"ReviewedBy\" IS NOT NULL\n    AND \"ReviewedAt\" IS NOT NULL AND \"Reason\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("FactoryMind.Infrastructure.Identity.Factory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1564,6 +1776,85 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                     b.Navigation("Type");
                 });
 
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.ChatMessage", b =>
+                {
+                    b.HasOne("FactoryMind.Infrastructure.Copilot.ChatSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.ChatSession", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FactoryMind.Infrastructure.Assets.Asset", "Asset")
+                        .WithMany()
+                        .HasForeignKey("FactoryId", "AssetId")
+                        .HasPrincipalKey("FactoryId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Asset");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.ChatSource", b =>
+                {
+                    b.HasOne("FactoryMind.Infrastructure.Copilot.ChatMessage", null)
+                        .WithMany("Sources")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FactoryMind.Infrastructure.Knowledge.DocumentChunk", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId", "Ordinal")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.HandoverReport", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("ConfirmedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FactoryMind.Infrastructure.Incidents.Incident", null)
+                        .WithMany()
+                        .HasForeignKey("FactoryId", "AssetId", "IncidentId")
+                        .HasPrincipalKey("FactoryId", "AssetId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.IncidentSuggestion", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("GeneratedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser<System.Guid>", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FactoryMind.Infrastructure.Incidents.Incident", null)
+                        .WithMany()
+                        .HasForeignKey("FactoryId", "AssetId", "IncidentId")
+                        .HasPrincipalKey("FactoryId", "AssetId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FactoryMind.Infrastructure.Identity.Factory", b =>
                 {
                     b.HasOne("FactoryMind.Infrastructure.Organization.Company", "Company")
@@ -1962,6 +2253,11 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Copilot.ChatMessage", b =>
+                {
+                    b.Navigation("Sources");
                 });
 
             modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentVersion", b =>

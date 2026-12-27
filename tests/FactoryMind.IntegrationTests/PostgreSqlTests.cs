@@ -54,6 +54,10 @@ public class PostgreSqlTests
         Assert.Contains("20261227120948_DocumentLibrary", await db.Database.GetPendingMigrationsAsync());
         await db.Database.MigrateAsync("20261227120948_DocumentLibrary");
         Assert.Contains("20261227122903_KnowledgeIngestion", await db.Database.GetPendingMigrationsAsync());
+        await db.Database.MigrateAsync("20261227122903_KnowledgeIngestion");
+        Assert.Contains("20261227142213_CopilotChat", await db.Database.GetPendingMigrationsAsync());
+        await db.Database.MigrateAsync("20261227142213_CopilotChat");
+        Assert.Contains("20261227143213_IncidentAssistance", await db.Database.GetPendingMigrationsAsync());
         await db.Database.MigrateAsync();
         Assert.Equal(factory.Name, (await db.FindAsync<FactoryMind.Infrastructure.Identity.Factory>(factory.Id))!.Name);
         Assert.Equal(expected, await db.Database.GetAppliedMigrationsAsync());

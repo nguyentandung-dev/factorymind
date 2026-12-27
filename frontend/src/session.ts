@@ -54,12 +54,13 @@ export function logout() {
     })
 }
 
-async function request(path: string, method: string, data?: unknown, requestKey?: string) {
+async function request(path: string, method: string, data?: unknown, requestKey?: string, signal?: AbortSignal) {
     const start = epoch
     const send = () =>
         fetch(root + path, {
             method,
             cache: 'no-store',
+            signal,
             headers: {
                 Authorization: 'Bearer ' + access, 'Content-Type': data instanceof Blob ? data.type : 'application/json',
                 ...(requestKey ? { 'Idempotency-Key': requestKey } : {}),
@@ -84,6 +85,8 @@ async function request(path: string, method: string, data?: unknown, requestKey?
             404: 'This item is no longer available.',
             413: 'Choose a PDF up to 10 MiB.',
             415: 'Choose a PDF file.',
+            429: 'Copilot request exceeds the configured budget.',
+            503: 'Service temporarily unavailable. Please try again.',
             422: 'No extractable text. Scanned PDFs are unsupported.',
             409: 'Check for a duplicate, inactive parent or linked records.',
         }
@@ -92,9 +95,16 @@ async function request(path: string, method: string, data?: unknown, requestKey?
     return response
 }
 
-export async function api<T>(path: string, method = 'GET', data?: unknown, requestKey?: string): Promise<T> {
-    const response = await request(path, method, data, requestKey)
+export async function api<T>(path: string, method = 'GET', data?: unknown, requestKey?: string, signal?: AbortSignal): Promise<T> {
+    const response = await request(path, method, data, requestKey, signal)
     return response.status === 204 ? (undefined as T) : response.json()
+}
+
+export async function citationPdf(path: string, page: number, signal: AbortSignal) {
+    const response = await request(path, 'GET', undefined, undefined, signal)
+    if (response.headers.get('Content-Type') !== 'application/pdf' || Number(response.headers.get('X-Source-Page')) !== page)
+        throw new Error('Invalid source.')
+    return response.blob()
 }
 
 export async function downloadPhoto(path: string, id: string) {

@@ -4,6 +4,7 @@ import { api, downloadPhoto } from './session'
 import { useData } from './useData'
 import { Dialog, Form } from './forms'
 import { CreateOrder, OrderDetail } from './workOrders'
+import { IncidentAssistance } from './incidentAssistance'
 import './incidents.css'
 
 type Grant = { factoryId: string | null; role: string }
@@ -199,6 +200,8 @@ function IncidentDetail({ item, root, showOrder, path, operator, supervisor, ref
                 <button onClick={() => show('Mark duplicate')}>Mark duplicate</button>
                 <button className="danger" onClick={() => show('Reject')}>Reject</button>
             </div>}
+            {supervisor && <IncidentAssistance key={item.version} path={path} status={r.status} version={item.version}
+                refresh={refresh} showOrder={showOrder} />}
             <div className="toolbar"><strong>Photos ({item.photos.length})</strong>
                 {item.photos.map((id, i) => <button key={id} onClick={() => downloadPhoto(path, id).catch(e => fail(e.message))}>
                     <Download />Photo {i + 1}
