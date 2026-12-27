@@ -6,6 +6,12 @@ using FactoryMind.Infrastructure;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.OpenApi;
 
+if (args is ["extract-pdf"])
+{
+    Environment.ExitCode = FactoryMind.Infrastructure.Knowledge.PdfParser.Extract();
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 // Only emit the API's allowlisted fields. Framework diagnostics can include raw URLs and exceptions.
 builder.Logging.ClearProviders();
@@ -65,6 +71,7 @@ app.MapIncidents();
 app.MapWorkOrders();
 app.MapMaintenance();
 app.MapParts();
+app.MapDocuments();
 
 // Serve a built SPA only from an explicitly configured local development directory.
 if (app.Environment.IsDevelopment() && app.Configuration["PreviewRoot"] is { Length: > 0 } root)

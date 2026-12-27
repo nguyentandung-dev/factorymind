@@ -11,6 +11,7 @@ internal sealed class ApiErrors : IExceptionHandler
     {
         var status = exception switch
         {
+            Application.Knowledge.Contracts.UnsupportedScanException => 422,
             ValidationException => 400,
             AccessDeniedException => 403,
             KeyNotFoundException => 404,
@@ -26,6 +27,8 @@ internal sealed class ApiErrors : IExceptionHandler
     {
         var (code, detail) = status switch
         {
+            422 => ("unsupported_scan", "No extractable text. Scanned PDFs are unsupported."),
+            413 => ("too_large", "PDF exceeds the upload limit."),
             400 => ("invalid_request", "Check the request format and supplied values."),
             403 => ("forbidden", "This operation is not permitted."),
             409 => ("conflict", "Check unique values, status and references."),

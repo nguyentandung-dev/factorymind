@@ -13,7 +13,7 @@ public class PostgreSqlTests
     [Fact]
     public async Task FreshDatabaseConnectsAndAppliesBaselineExactlyOnce()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:16")
+        await using var postgres = new PostgreSqlBuilder("pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30")
             .WithPassword(Guid.NewGuid().ToString("N"))
             .Build();
         await postgres.StartAsync();
@@ -50,6 +50,10 @@ public class PostgreSqlTests
         Assert.Contains("20261227103940_PreventiveMaintenance", await db.Database.GetPendingMigrationsAsync());
         await db.Database.MigrateAsync("20261227103940_PreventiveMaintenance");
         Assert.Contains("20261227112158_SparePartsAndCosts", await db.Database.GetPendingMigrationsAsync());
+        await db.Database.MigrateAsync("20261227112158_SparePartsAndCosts");
+        Assert.Contains("20261227120948_DocumentLibrary", await db.Database.GetPendingMigrationsAsync());
+        await db.Database.MigrateAsync("20261227120948_DocumentLibrary");
+        Assert.Contains("20261227122903_KnowledgeIngestion", await db.Database.GetPendingMigrationsAsync());
         await db.Database.MigrateAsync();
         Assert.Equal(factory.Name, (await db.FindAsync<FactoryMind.Infrastructure.Identity.Factory>(factory.Id))!.Name);
         Assert.Equal(expected, await db.Database.GetAppliedMigrationsAsync());
