@@ -5,6 +5,7 @@ using FactoryMind.Infrastructure;
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddApplication().AddInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<Worker>();
+builder.Services.AddHostedService<IngestionWorker>();
 
 await builder.Build().RunAsync();
 

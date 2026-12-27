@@ -21,7 +21,7 @@ dotnet dev-certs https --check --trust
 dotnet tool restore
 
 export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
-container=$(docker run -d --rm -e POSTGRES_PASSWORD -e POSTGRES_DB=factorymind_test -p 127.0.0.1::5432 postgres:16)
+container=$(docker run -d --rm -e POSTGRES_PASSWORD -e POSTGRES_DB=factorymind_test -p 127.0.0.1::5432 pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30)
 cleanup() {
   if [[ -n "${worker:-}" ]]; then kill "$worker" || true; fi
   if [[ -n "${api:-}" ]]; then kill "$api"; fi

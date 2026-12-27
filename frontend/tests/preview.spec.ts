@@ -64,6 +64,7 @@ test('trusted login, two tabs, directory, scoped organization, profile and sign 
     await dialog.getByLabel('Initial password').fill(generated)
     await dialog.getByLabel('Factory').selectOption({ label: factory })
     await button('Create account').click()
+    await expect(dialog).toHaveCount(0)
     await page.getByLabel('Search').fill(username)
     await expect(button('Edit ' + account)).toBeVisible()
     await page.setViewportSize({ width: 390, height: 844 })

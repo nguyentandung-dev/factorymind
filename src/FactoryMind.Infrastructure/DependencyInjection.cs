@@ -34,6 +34,10 @@ public static class DependencyInjection
         services.AddScoped<Application.Maintenance.Contracts.IGeneration, Maintenance.Generation>();
         services.AddScoped<Application.WorkOrders.Contracts.IMaterialsOrders, WorkOrders.OrderDirectory>();
         services.AddScoped<Application.SpareParts.Contracts.IParts, SpareParts.Parts>();
+        services.AddScoped<Application.Knowledge.Contracts.IDocuments, Knowledge.Documents>();
+        services.AddSingleton<Application.Knowledge.Contracts.IPdfParser, Knowledge.PdfParser>();
+        services.AddSingleton<Application.Knowledge.Contracts.IEmbeddingClient>(_ => new Knowledge.OfflineEmbeddings(configuration));
+        services.AddScoped<Application.Knowledge.Contracts.IIngestion, Knowledge.Ingestion>();
         var checks = services.AddHealthChecks();
         if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("FactoryMind")))
             checks.AddCheck("postgresql", () => HealthCheckResult.Unhealthy());

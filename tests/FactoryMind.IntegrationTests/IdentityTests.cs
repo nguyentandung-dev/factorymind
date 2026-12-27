@@ -16,7 +16,7 @@ namespace FactoryMind.IntegrationTests;
 
 public sealed class IdentityFixture : IAsyncLifetime
 {
-    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:16")
+    private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30")
         .WithPassword(Guid.NewGuid().ToString("N")).Build();
     public WebApplicationFactory<Program> Host { get; private set; } = null!;
     public Guid A { get; } = Guid.NewGuid();

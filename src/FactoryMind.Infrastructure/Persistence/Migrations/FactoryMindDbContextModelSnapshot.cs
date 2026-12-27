@@ -469,6 +469,126 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                     b.ToTable("IncidentPhoto");
                 });
 
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentAudit", b =>
+                {
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("Actor")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("VersionId", "Action");
+
+                    b.ToTable("DocumentAudit");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentChunk", b =>
+                {
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Page")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("VersionId", "Ordinal");
+
+                    b.ToTable("DocumentChunk");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentFile", b =>
+                {
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.HasKey("VersionId");
+
+                    b.ToTable("DocumentFile");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentModel", b =>
+                {
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ModelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FactoryId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("VersionId", "ModelId");
+
+                    b.HasIndex("FactoryId", "ModelId");
+
+                    b.HasIndex("FactoryId", "VersionId");
+
+                    b.ToTable("DocumentModel");
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FactoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Pages")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("State")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId", "FactoryId")
+                        .IsUnique()
+                        .HasFilter("\"State\" IN ('Pending','Reviewed')");
+
+                    b.HasIndex("FactoryId", "DocumentId")
+                        .IsUnique()
+                        .HasFilter("\"State\" = 'Approved'");
+
+                    b.HasIndex("FactoryId", "DocumentId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("DocumentVersion");
+                });
+
             modelBuilder.Entity("FactoryMind.Infrastructure.Maintenance.MaintenanceOccurrence", b =>
                 {
                     b.Property<Guid>("PlanId")
@@ -1544,6 +1664,59 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentAudit", b =>
+                {
+                    b.HasOne("FactoryMind.Infrastructure.Knowledge.DocumentVersion", null)
+                        .WithMany("History")
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentChunk", b =>
+                {
+                    b.HasOne("FactoryMind.Infrastructure.Knowledge.DocumentVersion", null)
+                        .WithMany("Chunks")
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentFile", b =>
+                {
+                    b.HasOne("FactoryMind.Infrastructure.Knowledge.DocumentVersion", null)
+                        .WithOne()
+                        .HasForeignKey("FactoryMind.Infrastructure.Knowledge.DocumentFile", "VersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentModel", b =>
+                {
+                    b.HasOne("FactoryMind.Infrastructure.Assets.CatalogEntry", null)
+                        .WithMany()
+                        .HasForeignKey("FactoryId", "ModelId")
+                        .HasPrincipalKey("FactoryId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FactoryMind.Infrastructure.Knowledge.DocumentVersion", null)
+                        .WithMany("Models")
+                        .HasForeignKey("FactoryId", "VersionId")
+                        .HasPrincipalKey("FactoryId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentVersion", b =>
+                {
+                    b.HasOne("FactoryMind.Infrastructure.Identity.Factory", null)
+                        .WithMany()
+                        .HasForeignKey("FactoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FactoryMind.Infrastructure.Maintenance.MaintenanceOccurrence", b =>
                 {
                     b.HasOne("FactoryMind.Infrastructure.Maintenance.MaintenancePlan", null)
@@ -1789,6 +1962,15 @@ namespace FactoryMind.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FactoryMind.Infrastructure.Knowledge.DocumentVersion", b =>
+                {
+                    b.Navigation("Chunks");
+
+                    b.Navigation("History");
+
+                    b.Navigation("Models");
                 });
 
             modelBuilder.Entity("FactoryMind.Infrastructure.SpareParts.SparePart", b =>

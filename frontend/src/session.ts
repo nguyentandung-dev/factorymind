@@ -82,6 +82,9 @@ async function request(path: string, method: string, data?: unknown, requestKey?
             400: 'Check all fields, permissions and password requirements.',
             403: 'You do not have permission for this action.',
             404: 'This item is no longer available.',
+            413: 'Choose a PDF up to 10 MiB.',
+            415: 'Choose a PDF file.',
+            422: 'No extractable text. Scanned PDFs are unsupported.',
             409: 'Check for a duplicate, inactive parent or linked records.',
         }
         throw new Error(messages[response.status] || 'Request failed. Please try again.')
@@ -95,10 +98,14 @@ export async function api<T>(path: string, method = 'GET', data?: unknown, reque
 }
 
 export async function downloadPhoto(path: string, id: string) {
-    const response = await request(path + '/photos/' + id, 'GET')
+    return download(path + '/photos/' + id, 'photo-' + id + '.jpg')
+}
+
+export async function download(path: string, name: string) {
+    const response = await request(path, 'GET')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(await response.blob())
-    link.download = 'photo-' + id + '.jpg'
+    link.download = name
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
