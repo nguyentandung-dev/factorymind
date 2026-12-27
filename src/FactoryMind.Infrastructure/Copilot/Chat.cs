@@ -37,6 +37,7 @@ internal sealed class Chat(FactoryMindDbContext db, IAccounts accounts, IAssets 
     {
         var asset = await assets.Get(new(scope.Actor, scope.Factory), input.AssetId);
         var session = new ChatSession { OwnerId = scope.Actor, FactoryId = scope.Factory, AssetId = asset.Id };
+        db.Record(scope.Actor, scope.Factory, "Chat", session.Id, "CREATE");
         db.Add(session);
         await db.SaveChangesAsync(token);
         return new(session.Id, asset.Id, asset.Code, session.Created);
@@ -100,6 +101,7 @@ internal sealed class Chat(FactoryMindDbContext db, IAccounts accounts, IAssets 
             PromptVersion = PromptVersions.Evidence
         };
         foreach (var match in selected) message.Sources.Add(new(message.Id, match.VersionId, match.Ordinal));
+        db.Record(scope.Actor, scope.Factory, "Chat", session, "ASK");
         db.Add(message);
         await db.SaveChangesAsync(token);
         var response = (await Render(scope, session, message.Id, token)).Single();

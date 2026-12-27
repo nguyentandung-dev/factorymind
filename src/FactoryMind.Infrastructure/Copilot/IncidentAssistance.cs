@@ -73,6 +73,7 @@ internal sealed class IncidentAssistance(FactoryMindDbContext db, IAccounts acco
             Version = source.Version, Category = value.Category, Priority = value.Priority, Evidence = value.Evidence,
             PromptVersion = input.PromptVersion, GeneratedBy = scope.Actor
         };
+        db.Record(scope.Actor, scope.Factory, "Suggestion", suggestion.Id, "GENERATE");
         db.Add(suggestion);
         await db.SaveChangesAsync(token);
         await tx.CommitAsync(token);
@@ -92,6 +93,7 @@ internal sealed class IncidentAssistance(FactoryMindDbContext db, IAccounts acco
         if (review.Decision is not ("Accepted" or "Edited" or "Rejected") ||
             string.IsNullOrWhiteSpace(review.Reason) || review.Reason.Length > 2000 || review.Reason.Contains('\0'))
             throw new ValidationException();
+        db.Record(scope.Actor, scope.Factory, "Suggestion", item.Id, review.Decision);
         item.Decision = review.Decision;
         item.ReviewedBy = scope.Actor;
         item.ReviewedAt = DateTimeOffset.UtcNow;
@@ -160,7 +162,7 @@ internal sealed class IncidentAssistance(FactoryMindDbContext db, IAccounts acco
             if (string.IsNullOrWhiteSpace(input.DueAt)) throw new ValidationException();
             // The standard transaction locks and links this tracked incident using its concurrency token.
             var result = await orders.Create(new(scope.Actor, scope.Factory), $"copilot:{incident:N}:{input.Version:N}",
-                new(source.Report.AssetId, draft.Title, draft.Body, draft.Priority, input.DueAt, incident));
+                new(source.Report.AssetId, draft.Title, draft.Body, draft.Priority, input.DueAt, incident), aiConfirmed: true);
             return result.Order.Id;
         }
         if (input.DueAt != null) throw new ValidationException();
@@ -172,6 +174,7 @@ internal sealed class IncidentAssistance(FactoryMindDbContext db, IAccounts acco
             SourceCode = draft.SourceCode, Version = draft.Version, PromptVersion = draft.PromptVersion,
             Title = draft.Title, Body = draft.Body, ConfirmedBy = scope.Actor
         };
+        db.Record(scope.Actor, scope.Factory, "Handover", report.Id, "CONFIRM");
         db.Add(report);
         await db.SaveChangesAsync(token);
         await tx.CommitAsync(token);

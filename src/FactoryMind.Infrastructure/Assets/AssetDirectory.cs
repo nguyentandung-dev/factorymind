@@ -78,6 +78,7 @@ internal sealed class AssetDirectory(FactoryMindDbContext db) : IAssets
         item.Name = Text(input.Name);
         item.Code = Code(input.Code);
         item.Active = input.Active;
+        db.Record(scope.Actor, scope.Factory, "Catalog", item.Id, id == null ? "CREATE" : "UPDATE");
         if (id == null) db.Add(item);
         await db.SaveChangesAsync();
         return item.Id;
@@ -88,6 +89,7 @@ internal sealed class AssetDirectory(FactoryMindDbContext db) : IAssets
         await Authorize(scope, Action.Manage);
         var item = await Entry(scope, kind, id);
         if (item.Active) throw new ConflictException();
+        db.Record(scope.Actor, scope.Factory, "Catalog", item.Id, "DELETE");
         db.Remove(item);
         await db.SaveChangesAsync();
     }
@@ -175,6 +177,7 @@ internal sealed class AssetDirectory(FactoryMindDbContext db) : IAssets
         }
         else if (previous.Id != line.Id)
             await Record(scope, asset, asset.Status, Text(input.Reason ?? "", 500), previous, line);
+        db.Record(scope.Actor, scope.Factory, "Asset", asset.Id, id == null ? "CREATE" : previous.Id == line.Id ? "UPDATE" : "MOVE");
         await Commit(asset);
         return asset.Id;
     }
@@ -207,6 +210,7 @@ internal sealed class AssetDirectory(FactoryMindDbContext db) : IAssets
             ?? throw new KeyNotFoundException();
         var from = asset.Status;
         if (input.Version != asset.Version || !EquipmentLifecycle.Allows(from, target)) throw new ConflictException();
+        db.Record(scope.Actor, scope.Factory, "Asset", id, "STATUS_" + target);
         asset.Status = target;
         await Record(scope, asset, from, Text(input.Reason, 500), asset.Line, asset.Line);
         await Commit(asset);
@@ -217,6 +221,7 @@ internal sealed class AssetDirectory(FactoryMindDbContext db) : IAssets
         await Authorize(scope, Action.Read);
         var asset = await Visible(scope).Include(a => a.Line.Area).SingleOrDefaultAsync(a => a.Id == id)
             ?? throw new KeyNotFoundException();
+        db.Record(scope.Actor, scope.Factory, "Asset", id, "MAINTENANCE");
         await Record(scope, asset, asset.Status, reference, asset.Line, asset.Line);
     }
 

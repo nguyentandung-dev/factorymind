@@ -54,6 +54,11 @@ public partial class AdministrationTests
         Assert.Equal(category, final.Category);
         Assert.Equal(priority, final.Report.Priority);
         Assert.Equal(decision == "Rejected" ? "REPORTED" : "TRIAGED", final.Report.Status);
+        using var admin = await Client();
+        var entries = await admin.GetStringAsync($"{AuditLog}?entity=Suggestion&entityId={initial.Id}&action={decision}");
+        Assert.Contains(decision, entries);
+        Assert.DoesNotContain("Supervisor check", entries);
+        Assert.DoesNotContain("evidence", entries);
         var audit = Assert.Single((await supervisor.GetFromJsonAsync<AssistanceInfo>(root))!.Suggestions);
         Assert.Equal(initial.Category, audit.Category);
         Assert.Equal(initial.Priority, audit.Priority);

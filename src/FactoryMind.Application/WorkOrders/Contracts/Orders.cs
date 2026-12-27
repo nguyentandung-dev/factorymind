@@ -32,7 +32,7 @@ public sealed record WorkCommand(Guid Version, string? Reason = null, string? La
 
 public interface IWorkOrders
 {
-    Task<(OrderInfo Order, bool Created)> Create(OrderScope scope, string key, NewOrder input);
+    Task<(OrderInfo Order, bool Created)> Create(OrderScope scope, string key, NewOrder input, bool aiConfirmed = false);
     Task<Page<OrderInfo>> List(OrderScope scope, bool mine, int page, int size);
     Task<OrderDetails> Get(OrderScope scope, Guid id);
     Task<Technician[]> Technicians(OrderScope scope);

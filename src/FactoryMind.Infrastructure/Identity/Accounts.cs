@@ -34,6 +34,7 @@ internal sealed class Accounts(FactoryMindDbContext db, UserManager<IdentityUser
             });
         }
         // Guid.Empty identifies the offline provisioning command, never an HTTP caller.
+        db.Record(Guid.Empty, factoryId, "Account", user.Id, "PROVISION");
         db.Add(new PrivilegeChange
         {
             ActorId = Guid.Empty, TargetId = user.Id, Action = "provisioned", Before = "[]",

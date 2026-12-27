@@ -1,0 +1,24 @@
+﻿.reports {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+}
+.reportFilters, .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    align-items: end;
+    gap: 14px;
+}
+.reportFilters label { min-width: 0; }
+.metrics { align-items: stretch; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.reports article { padding: 20px; overflow-wrap: anywhere; }
+.reports strong { display: block; color: var(--accent); font-size: 28px; margin: 6px 0; }
+.activityItem { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.activityItem button { flex-shrink: 0; color: var(--accent); }
+.activityItem[data-unread=true] { border-left: 5px solid var(--accent); background: #f3fffb; }
+@media (max-width: 750px) {
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .activityItem { flex-direction: column; align-items: start; }
+    .reports article { padding: 14px; }
+    .reports strong { font-size: 22px; }
+}

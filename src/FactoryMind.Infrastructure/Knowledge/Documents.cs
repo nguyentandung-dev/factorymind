@@ -83,6 +83,7 @@ internal sealed class Documents(FactoryMindDbContext db, IAccounts accounts, IAs
         }
         if (version.Chunks.Count == 0) throw new UnsupportedScanException();
         version.History.Add(new(version.Id, scope.Actor, DateTimeOffset.UtcNow, "Uploaded"));
+        db.Record(scope.Actor, scope.Factory, "Document", version.Id, "Uploaded");
         db.Add(version);
         db.Add(new DocumentFile(version.Id, bytes));
         await db.SaveChangesAsync(token);
@@ -96,6 +97,7 @@ internal sealed class Documents(FactoryMindDbContext db, IAccounts accounts, IAs
         var item = await Versions(scope).SingleOrDefaultAsync(v => v.Id == version) ?? throw new KeyNotFoundException();
         void Transition(DocumentVersion row, string state)
         {
+            db.Record(scope.Actor, scope.Factory, "Document", row.Id, state);
             row.State = state;
             row.History.Add(new(row.Id, scope.Actor, DateTimeOffset.UtcNow, state));
         }

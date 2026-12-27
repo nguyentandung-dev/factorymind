@@ -56,7 +56,7 @@ internal static class AdministrationRoutes
         Location Parent(HttpContext http)
         {
             Guid? Route(string key) => http.Request.RouteValues[key] is string value ? Guid.Parse(value) : null;
-            return new(kind, Route("factoryId"), Route("areaId"));
+            return new(kind, Route("factoryId"), Route("areaId"), Actor(http.User));
         }
         var group = api.MapGroup(path);
         group.MapGet("", (HttpContext http, IOrganization service, string? q, bool? active, int page = 1, int size = 20) =>

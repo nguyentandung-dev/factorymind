@@ -69,6 +69,7 @@ internal sealed class UserDirectory(FactoryMindDbContext db, UserManager<Identit
     {
         await using var tx = await db.Database.BeginTransactionAsync();
         var user = await Lock(actor);
+        db.Record(actor, null, "Account", actor, "PROFILE");
         SetProfile(user, profile);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
@@ -95,12 +96,15 @@ internal sealed class UserDirectory(FactoryMindDbContext db, UserManager<Identit
         }
     }
 
-    private void Audit(Guid actor, Guid target, string action, Assignment[] before, Assignment[] after) =>
+    private void Audit(Guid actor, Guid target, string action, Assignment[] before, Assignment[] after)
+    {
+        db.Record(actor, null, "Account", target, action.ToUpperInvariant());
         db.Add(new PrivilegeChange
         {
             ActorId = actor, TargetId = target, Action = action,
             Before = JsonSerializer.Serialize(before), After = JsonSerializer.Serialize(after)
         });
+    }
 
     public async Task<Guid> Create(Guid actor, NewAccount input)
     {
