@@ -5,6 +5,7 @@
 !frontend/package*.json
 !frontend/tsconfig.json
 !frontend/index.html
+!frontend/public/fm.svg
 !frontend/src/**/*.tsx
 !frontend/src/**/*.ts
 !frontend/src/**/*.css

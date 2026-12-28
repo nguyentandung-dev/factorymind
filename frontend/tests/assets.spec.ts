@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { test, expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
@@ -42,7 +43,7 @@ test('factory catalog, asset registration, relocation, status history and read-o
         await page.getByLabel('Username').fill(role + tag)
         await page.getByLabel('Password').fill(secret)
         await button('Sign in').click()
-        await button('Assets').click()
+        await navigate(page, 'Assets')
     }
     await signIn('Manager')
     for (const [tab, kind, name] of [['Types', 'type', 'Pump'], ['Manufacturers', 'manufacturer', 'Aster'], ['Models', 'model', 'P200']]) {
@@ -94,7 +95,7 @@ test('factory catalog, asset registration, relocation, status history and read-o
         await expect(page.getByText('Inspection ' + status, { exact: true })).toBeVisible()
     }
     await expect(button('Change status')).toHaveCount(0)
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
     await signIn('Technician')
     await page.getByLabel('Filter status').selectOption('Retired')
     await expect(pump).toBeVisible()
@@ -103,5 +104,5 @@ test('factory catalog, asset registration, relocation, status history and read-o
     await expect(page.getByText('New packaging layout')).toBeVisible()
     await expect(button('Edit asset')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 })

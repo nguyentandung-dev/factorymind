@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 import { incidentFixture } from './incidentFixture'
 
@@ -29,6 +30,10 @@ test('operator permissions, mobile keyboard navigation and dialog focus', async 
     await page.getByLabel('Password').fill(secret)
     await button('Sign in').click()
     await expect(page.getByRole('heading', { name: 'My profile' })).toBeVisible()
+    await button('Open navigation').press('Enter')
+    await page.keyboard.press('Escape')
+    await expect(button('Open navigation')).toBeFocused()
+    await button('Open navigation').press('Enter')
     for (const name of ['Accounts', 'Audit history', 'Work orders', 'Dashboard', 'Maintenance'])
         await expect(button(name)).toHaveCount(0)
     await button('Incidents').focus()
@@ -42,9 +47,9 @@ test('operator permissions, mobile keyboard navigation and dialog focus', async 
     await page.keyboard.press('Escape')
     await expect(button('Report incident')).toBeFocused()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await button('Copilot').click()
+    await navigate(page, 'Copilot')
     await expect(page.getByText(/Offline demo .* deterministic matching/)).toBeVisible()
     await expect(page.getByText(/Start a chat to look up/)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 })

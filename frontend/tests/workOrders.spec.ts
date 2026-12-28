@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 import { incidentFixture } from './incidentFixture'
 
@@ -13,7 +14,7 @@ test('incident filters, corrective drafts, approval, assignment and My Work', as
         await page.getByLabel('Username').fill(role + tag)
         await page.getByLabel('Password').fill(secret)
         await button('Sign in').click()
-        await button(tab).click()
+        await navigate(page, tab)
     }
     await login('Operator', 'Incidents')
     await button('Report incident').click()
@@ -23,7 +24,7 @@ test('incident filters, corrective drafts, approval, assignment and My Work', as
     await choice('Production stopped').selectOption('no')
     await button('Submit report').click()
     const code = await page.getByText(/^INC-[A-F0-9]{32}$/).innerText()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 
     await login('Supervisor', 'Incidents')
     const row = page.getByRole('button', { name: /Coolant leak/ })
@@ -66,7 +67,7 @@ test('incident filters, corrective drafts, approval, assignment and My Work', as
     await expect(page.getByText('TRIAGED → LINKED_TO_WORK_ORDER')).toBeVisible()
     await button(order).click()
     await expect(page.getByText('Replace coolant hose')).toBeVisible()
-    await button('Work orders').click()
+    await navigate(page, 'Work orders')
     await button('New work order').click()
     await choice('Asset').selectOption({ label: 'PR-1 · Press 1 · Press line' })
     await dialog.getByLabel('Title').fill('Standalone inspection')
@@ -75,16 +76,18 @@ test('incident filters, corrective drafts, approval, assignment and My Work', as
     await dialog.getByLabel('Due date and time').fill('2099-10-06T12:30')
     await button('Create draft').click()
     await expect(page.getByText('Standalone', { exact: true })).toBeVisible()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 
     await login('Technician', 'Notifications')
     await expect(page.getByText('Work assigned')).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('#notice-count')).toHaveText('Unread notifications: 1')
     await button('Mark read').click()
+    await expect(page.locator('#notice-count')).toHaveText('Unread notifications: 0')
     await expect(button('Mark unread')).toBeVisible()
     await page.getByLabel('Unread only').check()
     await expect(page.getByText('No notifications here.')).toBeVisible()
     await fits()
-    await button('My Work').click()
+    await navigate(page, 'My Work')
     await expect(button('New work order')).toHaveCount(0)
     await expect(page.getByText('Standalone inspection')).toHaveCount(0)
     await page.getByRole('button', { name: /Replace coolant hose/ }).click()
@@ -100,7 +103,7 @@ test('incident filters, corrective drafts, approval, assignment and My Work', as
         await expect(dialog).toHaveCount(0)
     }
     async function switchUser(role: string, tab: string) {
-        await button('Sign out').click()
+        await navigate(page, 'Sign out')
         await login(role, tab)
         await page.getByRole('button', { name: /Replace coolant hose/ }).click()
     }
@@ -132,19 +135,19 @@ test('incident filters, corrective drafts, approval, assignment and My Work', as
     await perform('Close order', { Reason: 'Inspection passed' })
     await expect(page.getByText('CLOSED', { exact: true })).toBeVisible()
     await fits()
-    await button('Incidents').click()
+    await navigate(page, 'Incidents')
     await row.click()
     await expect(page.getByText(/RESOLVED .* CLOSED/)).toBeVisible()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
     await login('Manager', 'Dashboard')
     await expect(page.getByText('N/A', { exact: true }).first()).toBeVisible()
     await expect(page.getByText('0.50 h', { exact: true })).toBeVisible()
     await fits()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
     await page.getByLabel('Username').fill('PreviewAdmin')
     await page.getByLabel('Password').fill(process.env.FM_PREVIEW_PASSWORD!)
     await button('Sign in').click()
-    await button('Audit history').click()
+    await navigate(page, 'Audit history')
     await page.getByLabel('Entity type').fill('WorkOrder')
     await page.getByLabel('Action', { exact: true }).fill('CLOSE')
     await button('Apply filters').click()

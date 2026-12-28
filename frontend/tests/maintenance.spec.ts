@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 import { incidentFixture } from './incidentFixture'
 
@@ -12,7 +13,7 @@ test('Supervisor plans, Worker draft, overdue calendar, pause and history on mob
     await page.getByLabel('Username').fill('Supervisor' + tag)
     await page.getByLabel('Password').fill(secret)
     await button('Sign in').click()
-    await button('Maintenance').click()
+    await navigate(page, 'Maintenance')
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
     await page.getByLabel('Schedule month').fill(yesterday.slice(0, 7))
     await button('New plan').click()
@@ -59,11 +60,11 @@ test('Supervisor plans, Worker draft, overdue calendar, pause and history on mob
     await button('Save assignment').click()
     await expect(page.getByText('ASSIGNED', { exact: true })).toBeVisible()
     async function reopen(role: string, tab: string) {
-        await button('Sign out').click()
+        await navigate(page, 'Sign out')
         await page.getByLabel('Username').fill(role + tag)
         await page.getByLabel('Password').fill(secret)
         await button('Sign in').click()
-        await button(tab).click()
+        await navigate(page, tab)
         await page.getByRole('button', { name: /Inspect press bearings/ }).first().click()
     }
     async function perform(name: string | RegExp, fields: Record<string, string> = {}) {
@@ -86,5 +87,5 @@ test('Supervisor plans, Worker draft, overdue calendar, pause and history on mob
     await perform('Close order', { Reason: 'Checklist verified' })
     await expect(page.getByText('CLOSED', { exact: true })).toBeVisible()
     await fits()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 })

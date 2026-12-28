@@ -6,14 +6,18 @@ const key = 'factorymind.locale'
 let current: Locale = 'en'
 try { if (localStorage.getItem(key) === 'vi') current = 'vi' } catch { /* session only */ }
 const listeners = new Set<() => void>()
+function updateDocument() {
+    document.documentElement.lang = current
+    document.title = `FactoryMind · ${t('Workspace')}`
+}
 export const locale = () => current
 export function setLocale(next: Locale) {
     current = next
-    document.documentElement.lang = next
+    updateDocument()
     try { localStorage.setItem(key, next) } catch { /* private browsing */ }
     listeners.forEach(update => update())
 }
-document.documentElement.lang = current
+updateDocument()
 function subscribe(update: () => void) {
     listeners.add(update)
     return () => { listeners.delete(update) }

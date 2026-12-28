@@ -80,7 +80,47 @@ type Entry = {
     kind: string
 }
 
-export function Activity({ audit }: { audit: boolean }) {
+// The inbox endpoint filters by actor and factory, then returns at most 50 rows.
+export function useUnread(actor: string | undefined, revision: number) {
+    const [result, setResult] = useState<{ actor: string; count: number }>()
+    useEffect(() => {
+        if (!actor) { setResult(undefined); return }
+        const owner = actor
+        const controller = new AbortController()
+        const { signal } = controller
+        let pending = false
+        async function update() {
+            if (pending || document.hidden) return
+            pending = true
+            try {
+                let count = 0
+                let cursor = ''
+                while (!signal.aborted) {
+                    const rows: Entry[] = await api('/notifications?unread=true' + cursor, 'GET', undefined, undefined, signal)
+                    count += rows.length
+                    if (rows.length < 50) break
+                    const next = '&before=' + rows[49].id
+                    if (next === cursor) throw new Error('Invalid inbox cursor')
+                    cursor = next
+                }
+                if (!signal.aborted) setResult({ actor: owner, count })
+            } catch {
+                if (!signal.aborted) setResult(undefined)
+            } finally { pending = false }
+        }
+        update()
+        const timer = setInterval(update, 30000)
+        document.addEventListener('visibilitychange', update)
+        return () => {
+            controller.abort()
+            clearInterval(timer)
+            document.removeEventListener('visibilitychange', update)
+        }
+    }, [actor, revision])
+    return result?.actor === actor ? result?.count : undefined
+}
+
+export function Activity({ audit, onMarked }: { audit: boolean; onMarked: () => void }) {
     const [query, filter] = useState('')
     const [pages, navigate] = useState<number[]>([])
     const [revision, reload] = useState(0)
@@ -102,6 +142,7 @@ export function Activity({ audit }: { audit: boolean }) {
         fail('')
         try {
             await api('/notifications/' + item.id, 'PUT', { read: !item.read })
+            onMarked()
             reload(n => n + 1)
         } catch (e) { fail((e as Error).message) }
     }

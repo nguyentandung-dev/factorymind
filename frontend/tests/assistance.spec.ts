@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 import { incidentFixture } from './incidentFixture'
 
@@ -10,7 +11,7 @@ test('supervisor edits an offline suggestion and confirms only an unassigned dra
         await page.getByLabel('Username').fill(role + tag)
         await page.getByLabel('Password').fill(secret)
         await button('Sign in').click()
-        await button('Incidents').click()
+        await navigate(page, 'Incidents')
     }
     await page.setViewportSize({ width: 390, height: 844 })
     await login('Operator')
@@ -21,7 +22,7 @@ test('supervisor edits an offline suggestion and confirms only an unassigned dra
     await button('Submit report').click()
     await expect(button('Attach photo')).toBeVisible()
     await expect(button('Suggest triage')).toHaveCount(0)
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
     await login('Supervisor')
     await page.getByRole('button', { name: /Sensor signal absent/ }).click()
     await button('Suggest triage').click()
