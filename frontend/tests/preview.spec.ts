@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
 
@@ -39,7 +40,7 @@ test('trusted login, two tabs, directory, scoped organization, profile and sign 
         ),
     ).toBe(true)
     expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0)
-    await button('Organization').click()
+    await navigate(page, 'Organization')
     await button('Add factory').click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Name').fill(factory)
@@ -59,7 +60,7 @@ test('trusted login, two tabs, directory, scoped organization, profile and sign 
     await dialog.getByLabel('Code').fill('L1')
     await button('Create').click()
     await expect(page.getByText('Line 1', { exact: true })).toBeVisible()
-    await button('Accounts').click()
+    await navigate(page, 'Accounts')
     await button('Add account').click()
     await dialog.getByLabel('Username').fill(username)
     await dialog.getByLabel('Display name').fill(account)
@@ -77,7 +78,7 @@ test('trusted login, two tabs, directory, scoped organization, profile and sign 
     await fits(page)
     await button('Save access').click()
     await expect(page.getByText('Manager · ' + factory)).toBeVisible()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
     await expect(second.getByLabel('Username')).toBeVisible()
     await fits(page)
     await signIn(page, username, generated)
@@ -86,18 +87,18 @@ test('trusted login, two tabs, directory, scoped organization, profile and sign 
     await page.getByLabel('Display name').fill('Taylor Morgan')
     await button('Save profile').click()
     await expect(page.getByRole('status')).toBeVisible()
-    await button('Organization').click()
+    await navigate(page, 'Organization')
     await expect(button(factory)).toBeVisible()
     await expect(button('Add factory')).toHaveCount(0)
     await expect(page.getByText('Riverside Works')).toHaveCount(0)
     await fits(page)
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
     await expect(page.getByLabel('Username')).toBeVisible()
     await signIn(page, 'PreviewAdmin', password)
     await page.getByLabel('Search').fill(username)
     await button('Disable Taylor Morgan').click()
     await button('Disable account').click()
     await expect(page.getByText('Disabled', { exact: true })).toBeVisible()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
     await expect(page.getByLabel('Username')).toBeVisible()
 })

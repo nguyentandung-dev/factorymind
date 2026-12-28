@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 import { incidentFixture } from './incidentFixture'
 
@@ -15,7 +16,7 @@ test('stock receipt, issue, partial return and priced closure across roles', asy
         await page.getByLabel('Username').fill(role + tag)
         await page.getByLabel('Password').fill(secret)
         await button('Sign in').click()
-        await button(tab).click()
+        await navigate(page, tab)
     }
     async function save(label: string) {
         await fits()
@@ -47,7 +48,7 @@ test('stock receipt, issue, partial return and priced closure across roles', asy
     await field('Reason').fill('Opening count')
     await save('Adjust stock')
     await expect(page.getByText(/ADJUST · BR-42/)).toBeVisible()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 
     await login('Supervisor', 'Work orders')
     await button('New work order').click()
@@ -62,7 +63,7 @@ test('stock receipt, issue, partial return and priced closure across roles', asy
     await button('Assign technician').click()
     await choice('Technician').selectOption({ label: 'Technician' + tag })
     await save('Save assignment')
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 
     await page.setViewportSize({ width: 390, height: 844 })
     await login('Technician', 'My Work')
@@ -84,7 +85,7 @@ test('stock receipt, issue, partial return and priced closure across roles', asy
     await command(/Carry out corrective work/)
     await command(/Verify the result/)
     await command('Submit for review', { 'Work summary': 'Two bearings fitted' })
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 
     await login('Supervisor', 'Work orders')
     await page.getByRole('button', { name: /Service drive/ }).click()
@@ -94,11 +95,11 @@ test('stock receipt, issue, partial return and priced closure across roles', asy
     await expect(page.getByRole('heading', { name: 'Final costs', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: /Return parts/ })).toHaveCount(0)
     await fits()
-    await button('Spare parts').click()
+    await navigate(page, 'Spare parts')
     await expect(button('New part')).toHaveCount(0)
     await button('Below minimum only').click()
     await page.getByRole('button', { name: /Press bearing/ }).click()
     await expect(page.getByText('3 each', { exact: true })).toBeVisible()
     await fits()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 })

@@ -1,5 +1,14 @@
 // English UI strings are the resource keys.
 export const vi: Record<string, string> = {
+    "Menu": "Menu",
+    "Open navigation": "Mở trình đơn",
+    "Expand sidebar": "Mở rộng thanh bên",
+    "Collapse sidebar": "Thu gọn thanh bên",
+    "Unread notifications": "Thông báo chưa đọc",
+    "Factory access": "Quyền truy cập nhà máy",
+    "No factory-specific assignments.": "Không có phân công riêng cho từng nhà máy.",
+    "Contact details": "Thông tin liên hệ",
+    "Language on this device": "Ngôn ngữ trên thiết bị này",
     "Stopped": "Dừng",
     "Operational": "Đang vận hành",
     "Maintenance": "Bảo trì",

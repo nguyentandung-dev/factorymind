@@ -1,3 +1,4 @@
+import { navigate } from './navigation'
 import { expect, test } from '@playwright/test'
 import { incidentFixture } from './incidentFixture'
 
@@ -10,7 +11,7 @@ test('mobile reporting, private photo, supervisor triage and reporter history', 
         await page.getByLabel('Username').fill(role + tag)
         await page.getByLabel('Password').fill(secret)
         await button('Sign in').click()
-        await button('Incidents').click()
+        await navigate(page, 'Incidents')
     }
     const mobileFits = async () => expect(await page.evaluate(() =>
         document.documentElement.scrollWidth <= innerWidth &&
@@ -32,7 +33,7 @@ test('mobile reporting, private photo, supervisor triage and reporter history', 
     await button('Upload photo').click()
     await expect(button('Photo 1')).toBeVisible()
     await mobileFits()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
     await page.setViewportSize({ width: 1366, height: 900 })
     await login('Supervisor')
     await expect(button('Report incident')).toHaveCount(0)
@@ -70,12 +71,12 @@ test('mobile reporting, private photo, supervisor triage and reporter history', 
     await expect(button('Create work order')).toBeVisible()
     await mobileFits()
     await expect(page.getByText('REPORTED → TRIAGED')).toBeVisible()
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
     await login('Operator')
     await choice('Incident status').selectOption('TRIAGED')
     await row.click()
     await expect(page.getByText('REPORTED → TRIAGED')).toBeVisible()
     await expect(button('Attach photo')).toHaveCount(0)
     await expect(button('Reject')).toHaveCount(0)
-    await button('Sign out').click()
+    await navigate(page, 'Sign out')
 })

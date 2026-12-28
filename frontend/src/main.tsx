@@ -1,10 +1,11 @@
-import { t, useLocale, validate } from './locale'
+import { locale, t, useLocale, validate } from './locale'
+import { useData } from './useData'
 import { Language } from './Language'
 import { Simulation } from './Simulation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
-    Bell, ChartColumn, History,
+    Bell, ChartColumn, History, Menu, PanelLeftClose, PanelLeftOpen, ChevronDown,
     MessageSquare,
     BookOpen,
     Boxes,
@@ -38,8 +39,9 @@ import { Copilot } from './copilot'
 import { Documents } from './documents'
 import './style.css'
 import './workspace.css'
-import { Dashboard, Activity } from './reporting'
+import { Dashboard, Activity, useUnread } from './reporting'
 import './industrial.css'
+import './navigation.css'
 
 type Grant = { role: string; factoryId: string | null }
 type Account = {
@@ -150,28 +152,37 @@ function ProfileFields({ me }: { me?: Account }) {
 
 function Profile({ me, refresh }: { me: Account; refresh: Done }) {
     const [saved, save] = useState(false)
-    return (
-        <section className="panel profile">
-            <div className="person">
-                <b className="avatar">{initials(me.displayName || me.username)}</b>
-                <div>
-                    <strong>{me.username}</strong>
-                    <p>{[...new Set(me.access.map((a) => t(a.role)))].join(', ')}</p>
-                </div>
+    const grants = me.access.filter(g => g.factoryId)
+    const sites = useData<Pick<Unit, 'id' | 'name'>[]>(grants.length ? '/access/factories' : '')
+    const name = me.displayName || me.username
+    return <section className="account-center">
+        <section className="panel identity">
+            <div className="identity-head">
+                <b className="avatar" aria-hidden="true">{initials(name)}</b>
+                <h2>{name}</h2>
             </div>
-            <Form
-                label={t("Save profile")}
-                done={() => {
-                    save(true)
-                    refresh()
-                }}
-                submit={(d) => api('/me', 'PUT', Object.fromEntries(d))}
-            >
+            <dl>
+                <dt>{t('Username')}</dt><dd>{me.username}</dd>
+                <dt>{t('Role')}</dt><dd>{[...new Set(me.access.map(g => t(g.role)))].join(', ') || '—'}</dd>
+            </dl>
+            <h3><Building2 aria-hidden="true"/>{t('Factory access')}</h3>
+            {grants.length ? <ul>{grants.map(g => {
+                const site = sites.data?.find(row => row.id === g.factoryId)
+                return <li key={g.factoryId! + g.role}>
+                    <strong>{site?.name || g.factoryId}</strong><span>{t(g.role)}</span>
+                </li>
+            })}</ul> : <p>{t('No factory-specific assignments.')}</p>}
+        </section>
+        <section className="panel contact" onInput={() => save(false)}>
+            <h2>{t('Contact details')}</h2>
+            <Form label={t('Save profile')} done={() => { save(true); refresh() }}
+                submit={d => api('/me', 'PUT', Object.fromEntries(d))}>
                 <ProfileFields me={me} />
             </Form>
-            {saved && <p role="status">{t("Profile saved.")}</p>}
+            {saved && <p role="status">{t('Profile saved.')}</p>}
+            <div className="preference"><strong>{t('Language on this device')}</strong><Language /></div>
         </section>
-    )
+    </section>
 }
 
 function AccountForm({ user, sites, done }: { user?: Account; sites: Unit[]; done: Done }) {
@@ -387,7 +398,7 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
                             reset()
                         }}
                     >
-                        {company?.name || t("Company")}
+                        {!company?.name || company.name === "Company" ? t("Company") : company.name}
                     </button>
                     {admin && company && (
                         <button
@@ -603,9 +614,54 @@ function Directory({ people, me, admin }: { people: boolean; me: Account; admin:
     )
 }
 
+const compactKey = 'factorymind.sidebar.compact'
+const narrow = matchMedia('(max-width: 880px)')
+
+function AccountMenu({ name, profile, exit }: { name: string; profile: Done; exit: Done }) {
+    const [open, show] = useState(false)
+    const trigger = useRef<HTMLButtonElement>(null)
+    const root = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        if (!open) return
+        function outside(event: PointerEvent) {
+            if (!root.current?.contains(event.target as Node)) show(false)
+        }
+        document.addEventListener('pointerdown', outside)
+        return () => document.removeEventListener('pointerdown', outside)
+    }, [open])
+    return <div className="account-menu" ref={root}
+        onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) show(false) }}
+        onKeyDown={e => {
+            if (e.key === 'Escape' && open) { show(false); trigger.current?.focus() }
+        }}>
+        <button className="account-trigger" aria-label={t('Account') + ' · ' + name}
+            ref={trigger} aria-expanded={open} onClick={() => show(!open)}>
+            <b className="avatar">{initials(name)}</b><span>{name}</span><ChevronDown/>
+        </button>
+        {open && <div className="account-actions">
+            <button onClick={() => { show(false); profile() }}><UserRound/>{t('My profile')}</button>
+            <button onClick={() => { show(false); exit() }}><LogOut/>{t('Sign out')}</button>
+        </div>}
+    </div>
+}
+
 function App() {
     useLocale()
     const [me, setMe] = useState<Account | null>()
+    const [compact, setCompact] = useState(() => {
+        try { return localStorage.getItem(compactKey) === '1' } catch { return false }
+    })
+    const [mobile, setMobile] = useState(narrow.matches)
+    const drawer = useRef<HTMLDialogElement>(null)
+    const [opened, setOpened] = useState(false)
+    const [revision, recount] = useState(0)
+    const inbox = me?.access.some(g => g.factoryId) ? me.id : undefined
+    const unread = useUnread(inbox, revision)
+    useEffect(() => {
+        function resize() { drawer.current?.close(); setOpened(false); setMobile(narrow.matches) }
+        narrow.addEventListener('change', resize)
+        return () => narrow.removeEventListener('change', resize)
+    }, [])
     const [tab, select] = useState('')
     const [error, fail] = useState('')
     const refresh = () =>
@@ -615,6 +671,7 @@ function App() {
     useEffect(() => {
         const clear = () => {
             setMe(null)
+            setOpened(false)
             select('')
             fail('')
         }
@@ -648,44 +705,73 @@ function App() {
         { name: 'Organization', Icon: Building2 },
         { name: 'My profile', Icon: UserRound },
     ]
-    return (
-        <div className="shell">
-            <a className="skip-link" href="#workspace">{t("Skip to content")}</a>
-            <aside>
-                <Brand />
-                <nav aria-label={t("Workspace")}>
-                    {links.map(({ name, Icon }) => (
-                        <button
-                            key={name}
-                            aria-current={name === active ? 'page' : undefined}
-                            onClick={() => select(name)}
-                        >
-                            <Icon />
-                            {t(name)}
-                        </button>
-                    ))}
-                </nav>
-                <button className="logout" onClick={() => logout().catch((e) => fail(e.message))}>
-                    <LogOut />
-                    {t("Sign out")}
+    const rail = !mobile && compact
+    const go = (name: string) => {
+        drawer.current?.close()
+        select(name)
+        if (active === name) document.getElementById('workspace-title')?.focus()
+    }
+    const exit = () => {
+        drawer.current?.close()
+        logout().catch(e => fail(e.message))
+    }
+    const toggle = () => {
+        if (mobile) return drawer.current?.close()
+        setCompact(!compact)
+        try { localStorage.setItem(compactKey, compact ? '0' : '1') } catch { /* session only */ }
+    }
+    const toggleLabel = t(mobile ? 'Close' : rail ? 'Expand sidebar' : 'Collapse sidebar')
+    const count = unread ? unread.toLocaleString(locale()) : ''
+    const sidebar = <aside className="side">
+        <div className="side-brand">
+            <Brand />
+            <button onClick={toggle} aria-label={toggleLabel} title={toggleLabel}
+                aria-expanded={mobile ? undefined : !rail} aria-controls="routes">
+                {mobile ? <X/> : rail ? <PanelLeftOpen/> : <PanelLeftClose/>}
+            </button>
+        </div>
+        <nav id="routes" aria-label={t('Workspace')}>
+            {links.map(({ name, Icon }) => (
+                <button key={name} aria-label={t(name)}
+                    aria-current={name === active ? 'page' : undefined}
+                    aria-describedby={name === 'Notifications' ? 'notice-count' : undefined}
+                    onClick={() => go(name)}>
+                    <span className="nav-icon"><Icon/>
+                        {name === 'Notifications' && count && <b className="notice" aria-hidden="true">{count}</b>}
+                    </span>
+                    <span className="nav-label">{t(name)}</span>
                 </button>
-            </aside>
+            ))}
+        </nav>
+        <button className="logout" onClick={exit}
+            aria-label={t('Sign out')}><LogOut/><span className="nav-label">{t('Sign out')}</span></button>
+    </aside>
+    return (
+        <div className={rail ? 'shell rail' : 'shell'}>
+            <a className="skip-link" href="#workspace">{t("Skip to content")}</a>
+            {inbox && <span className="assist" aria-live="polite" aria-atomic="true" id="notice-count">
+                {unread !== undefined && t('Unread notifications') + ': ' + (count || '0')}
+            </span>}
+            {mobile ? <dialog className="drawer" id="drawer" ref={drawer} aria-label={t('Workspace')}
+                onClick={e => { if (e.target === e.currentTarget) drawer.current?.close() }}
+                onClose={() => setOpened(false)}>{sidebar}</dialog> : sidebar}
             <main id="workspace" tabIndex={-1}>
                 <header>
-                    <div>
+                    <div className="page-title">
                         <small>{admin ? t("ADMINISTRATION") : t("WORKSPACE")}</small>
                         <h1 id="workspace-title" tabIndex={-1}>{t(active)}</h1>
                     </div>
-                    <button className="person" onClick={() => select('My profile')}>
-                        <b className="avatar">{initials(me.displayName || me.username)}</b>
-                        {me.displayName || me.username}
-                    </button>
+                    {mobile && <button className="open-drawer" aria-controls="drawer" aria-expanded={opened}
+                        aria-label={t('Open navigation')} onClick={() => { drawer.current?.showModal(); setOpened(true) }}>
+                        <Menu/>{t('Menu')}
+                    </button>}
+                    <AccountMenu name={me.displayName || me.username} profile={() => go('My profile')} exit={exit}/>
                     <Language />
                 </header>
                 {error && <p role="alert">{t(error)}</p>}
                 {active === 'Dashboard' ? <Dashboard managed={managed} />
                 : active === 'Notifications' || active === 'Audit history' ?
-                    <Activity key={active} audit={active === 'Audit history'} />
+                    <Activity key={active} onMarked={() => recount(n => n + 1)} audit={active === 'Audit history'} />
                 : active === 'Copilot' ? (
                     <Copilot />
                 ) : active === 'Documents' ? (
