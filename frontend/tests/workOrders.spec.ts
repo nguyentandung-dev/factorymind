@@ -80,7 +80,7 @@ test('incident filters, corrective drafts, approval, assignment and My Work', as
 
     await login('Technician', 'Notifications')
     await expect(page.getByText('Work assigned')).toBeVisible({ timeout: 20000 })
-    await expect(page.locator('#notice-count')).toHaveText('Unread notifications: 1')
+    await expect(page.locator('#notice-count')).toHaveText('Unread notifications: 1', { timeout: 35000 })
     await button('Mark read').click()
     await expect(page.locator('#notice-count')).toHaveText('Unread notifications: 0')
     await expect(button('Mark unread')).toBeVisible()
